@@ -56,7 +56,7 @@ function updatePlayer(dt){
 function updVehDrive(dt){P.pos.copy(P.veh.pos);}
 // ---------- оружие (кадр) ----------
 function updWeapon(dt){const w=curW();if(!w||P.veh)return;WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
-  if(WS.reload>0){WS.reload-=dt;if(WS.reload<=0){const o=P.owned[P.cur],need=magOf(w)-o.ammo,take=Math.min(need,o.res);o.ammo+=take;o.res-=take;hudAmmo()}}
+  if(WS.reload>0){WS.reload-=dt;if(WS.reload<=0){const o=P.owned[P.cur],need=magOf(w)-o.ammo,take=SET.infAmmo?need:Math.min(need,o.res);o.ammo+=take;if(!SET.infAmmo)o.res-=take;hudAmmo()}}
   const wantAim=INP.aim&&!w.mel;WS.aimK+=((wantAim?1:0)-WS.aimK)*Math.min(1,dt*10);
   if(INP.fire&&(w.auto||w.mel||!WS.burstHeld)){tryFire(dt);WS.burstHeld=true}if(!INP.fire){WS.burstHeld=false;if(w.spin)WS.spin=Math.max(0,WS.spin-dt)}
   if(WS.flash)WS.flash.material.opacity=Math.max(0,WS.flash.material.opacity-dt*25);
@@ -137,7 +137,7 @@ function S_coinAnim(v){const e=$('hCoins');e.textContent=P.coins.toLocaleString(
 function hudBars(){const mh=maxHp();$('hpFill').style.width=(P.hp/mh*100)+'%';$('hpTxt').textContent=Math.ceil(P.hp)+'/'+mh;$('arFill').style.width=(P.armor/P.maxArmor*100)+'%';$('arTxt').textContent=Math.ceil(P.armor);
   $('hpBar').classList.toggle('pois',P.poison>0);$('hpBar').classList.toggle('burn',P.burn>0)}
 function hudLevel(){$('hLvl').textContent=P.level;$('xpFill').style.width=(P.xp/xpNeed(P.level)*100)+'%'}
-function hudAmmo(){const w=curW(),o=P.owned[P.cur];$('hAmmo').innerHTML=w.mel?'∞':`<b>${o.ammo}</b> / ${o.res}`}
+function hudAmmo(){const w=curW(),o=P.owned[P.cur];$('hAmmo').innerHTML=w.mel?'∞':`<b>${o.ammo}</b> / ${SET.infAmmo?'∞':o.res}`}
 function hudWeapon(){const w=curW();$('hWep').textContent=w.n;$('hWep').style.color=RAR[w.r].c;hudAmmo()}
 function hudInv(){$('nGren').textContent=P.inv.grenade;$('nMed').textContent=P.inv.med}
 function hudMissions(){const m=P.mis.active.slice(0,3);$('mis').innerHTML=m.map(x=>`<div class="${x.done?'ok':''}">${x.done?'✔ ':''}${x.n}${x.need>1?` <span>${Math.floor(x.prog)}/${x.need}</span>`:''}</div>`).join('')}
@@ -165,12 +165,37 @@ function drawMinimap(){const c=$('mm'),g=c.getContext('2d'),S=c.width,RW=60,A=20
   for(const z of ZS){if(z.dead)continue;const [x,y]=R(z.pos.x,z.pos.z);if(!inR(x,y))continue;g.fillStyle=z.boss?'#ff2a2a':z.elite?'#ffcc22':'#e04040';const s=z.boss?7:4;g.fillRect(x-s/2,y-s/2,s,s)}
   const mt=P.mis.active.filter(m=>!m.done).map(missionTarget).find(Boolean);if(mt){let [x,y]=R(mt.x,mt.z);const d=Math.hypot(x,y),lim=S/2-9;if(d>lim){x*=lim/d;y*=lim/d}g.fillStyle='#ffd23a';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,7);g.stroke();g.fill()}
   g.restore();g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(S/2,S/2-8);g.lineTo(S/2-6,S/2+6);g.lineTo(S/2+6,S/2+6);g.closePath();g.stroke();g.fill()}
-function drawBigMap(cv){const g=cv.getContext('2d'),S=cv.width,H=cv.height;const span=1700,N=170;const step=span/N;const x0=-850,z0=-850;
-  if(!drawBigMap.img){const c=document.createElement('canvas');c.width=c.height=N;const gg=c.getContext('2d');for(let i=0;i<N;i++)for(let j=0;j<N;j++){gg.fillStyle=surfCol(x0+i*step,z0+j*step);gg.fillRect(i,j,1,1)}drawBigMap.img=c}
-  const sc=Math.min(S,H)/span;g.fillStyle='#0b0f1a';g.fillRect(0,0,S,H);g.imageSmoothingEnabled=false;const ox=(S-span*sc)/2,oy=(H-span*sc)/2;g.drawImage(drawBigMap.img,ox,oy,span*sc,span*sc);
-  const M=(x,z)=>[ox+(x-x0)*sc,oy+(z-z0)*sc];g.textAlign='center';g.textBaseline='middle';
-  for(const p of POI){const [x,y]=M(p.x,p.z);g.font='bold 15px sans-serif';g.fillStyle='#fff';g.fillText(POI_ICON[p.type]||'•',x,y);if(p.type!=='gas'){g.font='bold 10px sans-serif';g.fillStyle=P.visited[p.name]?'#ffe08a':'rgba(255,255,255,.75)';g.fillText(p.name,x,y+13)}}
-  for(const id in LAIRS){const L=LAIRS[id];const [x,y]=M(L.x,L.z);g.font='bold 14px sans-serif';g.fillStyle=P.bossKilled[id]?'#5a5a5a':'#ff4a4a';g.fillText('☠',x+12,y-8)}
-  for(const v of VEHS){if(v.dead)continue;const [x,y]=M(v.pos.x,v.pos.z);g.fillStyle='#8ad2ff';g.fillRect(x-3,y-3,6,6)}
-  for(const m of P.mis.active){const t=missionTarget(m);if(!t)continue;const [x,y]=M(t.x,t.z);g.strokeStyle='#ffd23a';g.lineWidth=2;g.beginPath();g.arc(x,y,10,0,7);g.stroke()}
-  const [px,py]=M(P.pos.x,P.pos.z);g.save();g.translate(px,py);g.rotate(-P.yaw);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-9);g.lineTo(-6,6);g.lineTo(6,6);g.closePath();g.stroke();g.fill();g.restore()}
+// большая карта с приближением: колесо, щипок двумя пальцами, кнопки + и −, перетаскивание
+const MAPV={cx:0,cz:0,span:1700,img:null,iv:null,timer:0};
+function mapTerrain(V,N){const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),st=V.span/N,x0=V.cx-V.span/2,z0=V.cz-V.span/2;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){g.fillStyle=surfCol(Math.round(x0+(i+.5)*st),Math.round(z0+(j+.5)*st));g.fillRect(i,j,1,1)}return {c,cx:V.cx,cz:V.cz,span:V.span}}
+function drawBigMap(cv){const g=cv.getContext('2d'),S=cv.width,H=cv.height,V=MAPV;const sc=Math.min(S,H)/V.span,ox=S/2-V.cx*sc,oy=H/2-V.cz*sc;
+  g.fillStyle='#0b0f1a';g.fillRect(0,0,S,H);g.imageSmoothingEnabled=false;
+  // фон: готовая картинка для старого вида растягивается, пока считается новая
+  if(MAPV.base)g.drawImage(MAPV.base.c,ox+(MAPV.base.cx-MAPV.base.span/2)*sc,oy+(MAPV.base.cz-MAPV.base.span/2)*sc,MAPV.base.span*sc,MAPV.base.span*sc);
+  if(MAPV.img)g.drawImage(MAPV.img.c,ox+(MAPV.img.cx-MAPV.img.span/2)*sc,oy+(MAPV.img.cz-MAPV.img.span/2)*sc,MAPV.img.span*sc,MAPV.img.span*sc);
+  const M=(x,z)=>[ox+x*sc,oy+z*sc];g.textAlign='center';g.textBaseline='middle';const zoom=1700/V.span;
+  for(const p of POI){const [x,y]=M(p.x,p.z);if(x<-50||y<-50||x>S+50||y>H+50)continue;g.font='bold '+Math.round(14+Math.min(10,zoom*2))+'px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(POI_ICON[p.type]||'•',x,y);g.fillText(POI_ICON[p.type]||'•',x,y);
+    if(p.type!=='gas'||zoom>3){g.font='bold '+Math.round(10+Math.min(6,zoom))+'px sans-serif';g.lineWidth=3;g.strokeText(p.name,x,y+16);g.fillStyle=P.visited[p.name]?'#ffe08a':'#fff';g.fillText(p.name,x,y+16)}}
+  for(const id in LAIRS){const L=LAIRS[id];const [x,y]=M(L.x,L.z);g.font='bold 16px sans-serif';g.fillStyle=P.bossKilled[id]?'#6a6a6a':'#ff4a4a';g.fillText('☠',x+14,y-10)}
+  for(const v of VEHS){if(v.dead)continue;const [x,y]=M(v.pos.x,v.pos.z);g.fillStyle='#8ad2ff';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)}
+  if(zoom>4)for(const z of ZS){if(z.dead)continue;const [x,y]=M(z.pos.x,z.pos.z);g.fillStyle=z.boss?'#ff2a2a':'#e04040';g.fillRect(x-2,y-2,4,4)}
+  for(const m of P.mis.active){const t=missionTarget(m);if(!t||m.done)continue;const [x,y]=M(t.x,t.z);g.strokeStyle='#ffd23a';g.lineWidth=3;g.beginPath();g.arc(x,y,12,0,7);g.stroke()}
+  const [px,py]=M(P.pos.x,P.pos.z);g.save();g.translate(px,py);g.rotate(-P.yaw);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-11);g.lineTo(-7,7);g.lineTo(7,7);g.closePath();g.stroke();g.fill();g.restore();
+  // масштабная линейка
+  const bl=V.span>800?200:V.span>300?100:V.span>120?50:20;g.fillStyle='#fff';g.fillRect(12,H-18,bl*sc,4);g.font='bold 12px sans-serif';g.textAlign='left';g.fillText(bl+' бл.',12,H-28)}
+function mapRefine(cv){clearTimeout(MAPV.timer);MAPV.timer=setTimeout(()=>{if(!document.body.contains(cv))return;if(MAPV.span>=1600&&MAPV.base){MAPV.img=null;drawBigMap(cv);return}
+  MAPV.img=mapTerrain({cx:MAPV.cx,cz:MAPV.cz,span:MAPV.span*1.25},Math.min(220,Math.round(Math.min(cv.width,cv.height)/3)));drawBigMap(cv)},140)}
+function setupBigMap(cv){const r=cv.getBoundingClientRect();const d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
+  if(!MAPV.base)MAPV.base=mapTerrain({cx:0,cz:0,span:1800},180);if(!MAPV.inited){MAPV.inited=1;MAPV.cx=P.pos.x;MAPV.cz=P.pos.z;MAPV.span=600}
+  const clampV=()=>{MAPV.span=Math.max(60,Math.min(1800,MAPV.span));MAPV.cx=Math.max(-900,Math.min(900,MAPV.cx));MAPV.cz=Math.max(-900,Math.min(900,MAPV.cz))};
+  const zoomAt=(k,sx,sy)=>{const sc=Math.min(cv.width,cv.height)/MAPV.span;const wx=MAPV.cx+(sx-cv.width/2)/sc,wz=MAPV.cz+(sy-cv.height/2)/sc;MAPV.span*=k;clampV();const s2=Math.min(cv.width,cv.height)/MAPV.span;MAPV.cx=wx-(sx-cv.width/2)/s2;MAPV.cz=wz-(sy-cv.height/2)/s2;clampV();drawBigMap(cv);mapRefine(cv)};
+  const pts={};let pinch=null;const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
+  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}pts[e.pointerId]=pos(e);const ids=Object.keys(pts);if(ids.length===2){const [a,b]=ids.map(i=>pts[i]);pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),span:MAPV.span}}};
+  cv.onpointermove=e=>{if(!pts[e.pointerId])return;const p=pos(e),o=pts[e.pointerId];pts[e.pointerId]=p;const ids=Object.keys(pts);
+    if(ids.length>=2&&pinch){const [a,b]=ids.slice(0,2).map(i=>pts[i]);const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const want=pinch.span*pinch.d/Math.max(10,d);zoomAt(want/MAPV.span,mx,my);return}
+    const sc=Math.min(cv.width,cv.height)/MAPV.span;MAPV.cx-=(p[0]-o[0])/sc;MAPV.cz-=(p[1]-o[1])/sc;clampV();drawBigMap(cv);mapRefine(cv)};
+  const up=e=>{delete pts[e.pointerId];if(Object.keys(pts).length<2)pinch=null};cv.onpointerup=up;cv.onpointercancel=up;
+  cv.onwheel=e=>{e.preventDefault();const [x,y]=pos(e);zoomAt(e.deltaY>0?1.2:1/1.2,x,y)};
+  $('mzIn').onclick=()=>zoomAt(1/1.5,cv.width/2,cv.height/2);$('mzOut').onclick=()=>zoomAt(1.5,cv.width/2,cv.height/2);$('mzMe').onclick=()=>{MAPV.cx=P.pos.x;MAPV.cz=P.pos.z;clampV();drawBigMap(cv);mapRefine(cv)};
+  drawBigMap(cv);mapRefine(cv)}

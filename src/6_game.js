@@ -1,7 +1,7 @@
 // ======================= ИГРА: игрок, бой, зомби, боссы, транспорт, задания =======================
 const V3=THREE.Vector3;const _v=new V3(),_v2=new V3(),_v3=new V3();
 const GAME={state:'menu',time:DAYLEN*.3,t:0};
-const SET=Object.assign({sound:true,music:true,quality:1,sens:1,fov:72,tp:false,shadows:false,fps:false,vib:true},JSON.parse(localStorage.getItem('cz_settings')||'{}'));
+const SET=Object.assign({infAmmo:false,sound:true,music:true,quality:1,sens:1,fov:72,tp:false,shadows:false,fps:false,vib:true},JSON.parse(localStorage.getItem('cz_settings')||'{}'));
 const saveSet=()=>{try{localStorage.setItem('cz_settings',JSON.stringify(SET))}catch(e){}};
 // ---------- игрок ----------
 const P={pos:new V3(0,30,2),vel:new V3(),yaw:Math.PI,pitch:0,onGround:false,crouch:false,sprint:false,inWater:false,
@@ -34,7 +34,7 @@ function dmgMul(){return 1+(P.upg.dmg||0)*.1}
 function fireInterval(w){return 60/(w.rpm*(1+(P.upg.rate||0)*.06))}
 function reloadTime(w){return w.rel*(1-(P.upg.reload||0)*.07)}
 function critRoll(){const ch=.08+(P.upg.crit||0)*.02;return Math.random()<ch?1.6+(P.upg.crit||0)*.15:1}
-function startReload(){const w=curW(),o=P.owned[P.cur];if(w.mel||WS.reload>0||!o||o.ammo>=magOf(w)||o.res<=0)return;WS.reload=reloadTime(w);SND.reload()}
+function startReload(){const w=curW(),o=P.owned[P.cur];if(w.mel||WS.reload>0||!o||o.ammo>=magOf(w)||(o.res<=0&&!SET.infAmmo))return;WS.reload=reloadTime(w);SND.reload()}
 function switchWeapon(dir){const ids=Object.keys(P.owned).sort((a,b)=>W.indexOf(WBY[a])-W.indexOf(WBY[b]));if(ids.length<2)return;let i=ids.indexOf(P.cur);i=(i+(dir||1)+ids.length)%ids.length;equip(ids[i])}
 function equip(id){if(!P.owned[id])return;P.cur=id;WS.reload=0;WS.cd=.3;setViewModel();hudWeapon()}
 function setViewModel(){if(WS.model){camera.remove(WS.model)}const w=curW();WS.model=weaponModel(w);WS.model.scale.setScalar(.75);WS.model.position.set(.28,-.26,-.55);camera.add(WS.model);WS.modelId=w.id;
@@ -53,7 +53,7 @@ function tryFire(dt){const w=curW(),o=P.owned[P.cur];if(!w||!o)return;if(WS.cd>0
   if(w.mel){WS.cd=60/w.rpm;WS.swing=.25;SND.melee();const e=eyePos(),d=camDir(0);let hit=0;for(const z of ZS){if(z.dead)continue;_v.set(z.pos.x-e.x,z.pos.y+z.sc-e.y,z.pos.z-e.z);const dist=_v.length();if(dist>w.rng+z.sc*.4)continue;_v.normalize();if(_v.dot(d)<.55)continue;
       const c=critRoll();hurtZombie(z,w.d*dmgMul()*c,{crit:c>1,from:e,knock:w.stun?8:3,stun:w.stun});hit++;if(w.id!=='hammer'&&w.id!=='axe'&&hit>=2)break}
     if(!hit){const hb=rayBlocks(e,d,w.rng);if(hb)chipFx(hb)}return}
-  if(o.ammo<=0){if(o.res>0)startReload();else{SND.empty();WS.cd=.25;toast('Нет патронов — купите в магазине','#ff8a8a',1)}return}
+  if(o.ammo<=0){if(o.res>0||SET.infAmmo)startReload();else{SND.empty();WS.cd=.25;toast('Нет патронов — купите в магазине','#ff8a8a',1)}return}
   if(w.spin&&WS.spin<.5){WS.spin+=dt*2;return}
   o.ammo--;WS.cd=fireInterval(w);WS.recoil=Math.min(1,WS.recoil+(w.cat==='sniper'?1:w.cat==='shotgun'?.8:.35));SND.shot(w);if(WS.flash){WS.flash.material.opacity=1;WS.flash.rotation.z=Math.random()*6}
   const e=eyePos().clone();P.pitch+=(w.cat==='sniper'?.03:w.cat==='shotgun'?.035:.006)*(WS.aimK>.5?.5:1);
@@ -119,7 +119,7 @@ function pickType(tier,night){const pool=[['slow',6],['fast',tier>=0?2:0],['spid
   if(night)pool.push(['night',4],['fast',2]);let s=0;for(const [,w] of pool)s+=w;let r=Math.random()*s;for(const [t,w] of pool){r-=w;if(r<=0)return t}return 'slow'}
 function spawnZombie(type,x,y,z,o){o=o||{};const T=ZT[type],tier=o.tier!=null?o.tier:tierAt(x,z);const elite=!!o.elite;const k=1+tier*.35;
   const m=zombieModel(type,elite?{sc:T.sc*1.35,glow:0xffcc22}:{});m.position.set(x,y,z);scene.add(m);
-  const hp=T.hp*k*(elite?6:1);const zo={type,T,m,pos:m.position,vel:new V3(),yaw:Math.random()*6,hp,maxHp:hp,tier,elite,sc:T.sc*(elite?1.35:1),spd:T.spd*(1+tier*.04)*(.9+Math.random()*.2),dmg:T.dmg*(1+tier*.2)*(elite?1.8:1),
+  const hp=T.hp*k*(elite?6:1);const zo={type,T,m,pos:m.position,vel:new V3(),yaw:Math.random()*6,hp,maxHp:hp,tier,elite,sc:T.sc*(elite?1.35:1),spd:T.spd*(tier===0?.72:tier===1?.85:1)*(1+tier*.04)*(.9+Math.random()*.2),dmg:T.dmg*(1+tier*.2)*(elite?1.8:1),
     coin:Math.round(T.coin*(1+tier*.25))*(elite?1:1),atk:0,ph:Math.random()*6,orbit:Math.random()*Math.PI*2,spider:!!T.spider,armor:T.armor||0,shootT:2+Math.random()*2,groanT:3+Math.random()*8,burn:0,boss:null,leapT:3};
   if(elite){zo.coin=250;zo.name='Мини-босс: '+T.n}
   ZS.push(zo);return zo}

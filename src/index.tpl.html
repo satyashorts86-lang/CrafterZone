@@ -99,7 +99,10 @@ body:not(.touch) .tc{display:none!important}
 .pbar{height:6px;background:#2a2f38;margin-top:4px}.pbar i{display:block;height:100%;background:var(--gold)}
 .note{color:#c4cbd8;font:500 13px var(--ui);margin:8px 0}
 .stats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}.stats span{background:rgba(255,255,255,.06);border:2px solid #000;padding:4px 8px;font:700 12px var(--px)}
-#bigMap{width:min(100%,calc(100vh - 150px));aspect-ratio:1;border:3px solid #000;image-rendering:pixelated}
+#scrBody.full{width:100%;height:100%;max-width:none;padding:0;overflow:hidden}
+.mapwrap{position:absolute;inset:0}#bigMap{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:grab}
+.mz{position:absolute;right:10px;top:56px;display:flex;flex-direction:column;gap:8px}.mz button{width:46px;height:46px;background:rgba(20,24,32,.85);border:2px solid #000;font:700 24px var(--px);color:#fff}.mz button:active{background:#5fae3f}
+.mlegend{position:absolute;left:8px;right:70px;top:8px;font:600 11px var(--ui);color:#e8ecf2;text-shadow:0 1px 2px #000;pointer-events:none;text-align:left}
 .rows{text-align:left;margin-bottom:10px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.08);font:600 14px var(--ui)}
 .row input[type=range]{width:45%;accent-color:#5fae3f}
 .seg{display:flex}.seg button{padding:6px 8px;background:#2a2f38;border:2px solid #000;font:700 11px var(--px)}.seg button.on{background:#5fae3f}
