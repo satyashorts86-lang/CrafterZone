@@ -40,7 +40,7 @@ function frame(dt){
   const live=GAME.state==='play'?dt:0;updParts(live);updateCamera(live);updateSky(GAME.time,pp,live);renderer.render(scene,camera)}
 // ---------- игрок ----------
 function updatePlayer(dt){
-  const run=INP.sprint&&!P.crouch&&INP.my<-.3;const sp=(P.crouch?2.2:run?7.2:4.6)*(1+(P.upg.speed||0)*.05)*(P.slow>0?.55:1)*(P.inWater?.55:1)*(WS.aimK>.5?.65:1);
+  const run=(INP.sprint||INP.runLock)&&!P.crouch&&INP.my<-.3;const sp=(P.crouch?2.2:run?(INP.runLock?8.6:7.2):4.6)*(1+(P.upg.speed||0)*.05)*(P.slow>0?.55:1)*(P.inWater?.55:1)*(WS.aimK>.5?.65:1);
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   let mx=(-INP.my)*fx+INP.mx*rx,mz=(-INP.my)*fz+INP.mx*rz;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   const acc=P.onGround?14:4;P.vel.x+=(mx*sp-P.vel.x)*Math.min(1,acc*dt);P.vel.z+=(mz*sp-P.vel.z)*Math.min(1,acc*dt);
@@ -121,7 +121,7 @@ function setupInput(){
     b.addEventListener('pointermove',e=>{if(drag&&st[e.pointerId]){INP.lx+=(e.clientX-st[e.pointerId].x)*1.15;INP.ly+=(e.clientY-st[e.pointerId].y)*1.15;st[e.pointerId]={x:e.clientX,y:e.clientY}}});
     const u=e=>{b.classList.remove('dn');delete st[e.pointerId];upf&&upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)};
   bind('bFire',()=>{INP.fire=true},()=>{INP.fire=false},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
-  bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});
+  bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});bind('bRun',()=>{INP.runLock=!INP.runLock;if(INP.runLock){INP.crouch=false;$('bCrouch').classList.remove('act')}$('bRun').classList.toggle('act',!!INP.runLock);toast(INP.runLock?'Быстрый бег включён':'Быстрый бег выключен','#9ef07a',1)});
   bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
   for(const [id,scr] of [['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
@@ -135,11 +135,11 @@ function musBtn(){const b=$('bMus');if(!b)return;b.classList.toggle('off',!SET.m
 function joyEnd(){if(JOY.knob)JOY.knob.style.transform='';JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on')}
 // ---------- расстановка кнопок ----------
 // [привязка по X: r — от правого края, l — от левого, c — от центра; смещение; привязка по Y: b/t; смещение; размер]
-const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bMus','bJoyFix'];
+const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bRun','bGren','bMed','bCam','bMus','bJoyFix'];
 const PANELS=['hBars','hCoinBox','compass','hTools','mmWrap','mis','hWepBox'];
 const PANEL_DEF={hBars:['l',10,'t',8,1],hCoinBox:['l',10,'t',72,1],compass:['c',0,'t',4,1],hTools:['r',10,'t',8,1],mmWrap:['r',10,'t',56,1],mis:['l',10,'t',110,1],hWepBox:['r',14,'b',10,1]};
-const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bMus:'Музыка',bJoyFix:'Джойстик'};
-const LAY_STD={bFire:['r',60,'b',102,96],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],
+const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bRun:'Быстрый бег',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bMus:'Музыка',bJoyFix:'Джойстик'};
+const LAY_STD={bFire:['r',60,'b',102,96],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],bRun:['l',200,'b',60,58],
   bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bMus:['c',116,'b',32,48],bJoyFix:['l',115,'b',110,130]};
 function layPreset(n){const L=JSON.parse(JSON.stringify(Object.assign({},LAY_STD,PANEL_DEF)));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}for(const p of PANELS)L[p]=PANEL_DEF[p].slice();if(n==='left')L.hWepBox=['l',14,'b',10,1];if(n==='compact'||n==='big'){const f=n==='big'?1.12:.9;for(const p of PANELS)L[p][4]=f}
   if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
@@ -191,7 +191,7 @@ function hudInv(){$('nGren').textContent=P.inv.grenade;$('nMed').textContent=P.i
 function hudMissions(){const m=P.mis.active.slice(0,3);$('mis').innerHTML=m.map(x=>`<div class="${x.done?'ok':''}">${x.done?'✔ ':''}${x.n}${x.need>1?` <span>${Math.floor(x.prog)}/${x.need}</span>`:''}</div>`).join('')}
 function hudAll(){hudBars();hudLevel();hudWeapon();hudInv();hudMissions();$('hCoins').textContent=P.coins.toLocaleString('ru-RU');document.body.classList.toggle('driving',!!P.veh)}
 let hintT=0,mmT=0;
-function hudTick(dt){$('hCoins').textContent=P.coins.toLocaleString('ru-RU');hintT-=dt;if(hintT<=0){hintT=.25;const h=interactHint();$('bUse').classList.toggle('hot',!!h);$('useLbl').textContent=h||'ДЕЙСТВ.';
+function hudTick(dt){$('hCoins').textContent=P.coins.toLocaleString('ru-RU');hintT-=dt;if(hintT<=0){hintT=.25;const h=interactHint();$('bUse').classList.toggle('hot',!!h);$('useLbl').textContent=h||'';
   const day=dayLight(GAME.time)>-.15;$('clock').textContent=(day?'☀ ':'☾ ')+clockStr()+(WEATHER.kind!=='clear'?' · '+{rain:'дождь',fog:'туман',storm:'гроза'}[WEATHER.kind]:'');$('hTier').textContent='Зона '+(tierAt(P.pos.x,P.pos.z)+1)+(inSafe(P.pos.x,P.pos.z)?' · безопасно':'');
   if(P.veh)$('hAmmo').innerHTML=VT[P.veh.t].n+' · '+Math.max(0,Math.round(P.veh.hp/VT[P.veh.t].hp*100))+'%'}
   mmT-=dt;if(mmT<=0){mmT=.2;drawMinimap();checkMarks()}drawCompass()}

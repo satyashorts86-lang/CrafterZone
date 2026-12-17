@@ -1,7 +1,7 @@
 // ======================= ЭКРАНЫ: меню, магазин, оружие, карта, задания, настройки =======================
 const errs=[];function logErr(m){errs.push(new Date().toLocaleTimeString('ru-RU')+' '+m);if(errs.length>60)errs.shift()}
 addEventListener('error',e=>logErr((e.message||'ошибка')+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>logErr('Promise: '+(e.reason&&e.reason.message||e.reason)));
-const VERSION='CrafterZone 1.6';
+const VERSION='CrafterZone 1.7';
 function menuOpen(){GAME.state='menu';$('hud').classList.remove('on');$('menu').classList.add('on');$('bCont').style.display=hasSave()?'':'none';hideScreens();
   if(hasSave()){try{const s=JSON.parse(localStorage.getItem(SAVEKEY));$('contInfo').textContent='Уровень '+s.level+' · '+(s.coins||0).toLocaleString('ru-RU')+' монет'}catch(e){}}}
 function hideScreens(){$('scr').classList.remove('on');$('scr').dataset.k=''}
