@@ -8,7 +8,7 @@ function init(){
   tpModel=playerModel();tpModel.visible=false;scene.add(tpModel);
   newGame();ensureMissions();
   addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
-  setupInput();menuOpen();requestAnimationFrame(loop)}
+  setupInput();setupEditor();applyLayout();menuOpen();requestAnimationFrame(loop)}
 function resetWorld(){for(const [k,c] of chunks){if(c.group){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}}chunks.clear();
   for(const z of ZS)scene.remove(z.m);ZS.length=0;for(const c of COINS)scene.remove(c.m);COINS.length=0;for(const p of PROJ)scene.remove(p.m);PROJ.length=0;GAME.boss=null;hideBossBar()}
 function startPlay(load){audioInit();resetWorld();if(load){try{loadGame()}catch(e){logErr('load '+e.message);newGame()}}else{newGame();P.mis={idx:0,active:[],done:0}}
@@ -108,13 +108,15 @@ function setupInput(){
   // сенсорное управление: джойстик слева (появляется под пальцем), обзор — правая часть
   const look={};
   const tz=$('touchZone');
-  tz.addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;audioInit();if(e.clientX<innerWidth*.42&&!JOY.id){JOY.id=e.pointerId;JOY.x=e.clientX;JOY.y=e.clientY;$('joy').style.left=e.clientX+'px';$('joy').style.top=e.clientY+'px';$('joy').classList.add('on');moveJoy(e)}
+  tz.addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;audioInit();const fr=$('bFire').getBoundingClientRect(),lefty=fr.left+fr.width/2<innerWidth/2;if(!SET.joyFix&&(lefty?e.clientX>innerWidth*.58:e.clientX<innerWidth*.42)&&!JOY.id){JOY.id=e.pointerId;JOY.x=e.clientX;JOY.y=e.clientY;JOY.r=55;JOY.knob=$('knob');$('joy').style.left=e.clientX+'px';$('joy').style.top=e.clientY+'px';$('joy').classList.add('on');moveJoy(e)}
     else{look[e.pointerId]={x:e.clientX,y:e.clientY}}try{tz.setPointerCapture(e.pointerId)}catch(_){}});
   tz.addEventListener('pointermove',e=>{if(e.pointerId===JOY.id)moveJoy(e);else if(look[e.pointerId]){const l=look[e.pointerId];INP.lx+=(e.clientX-l.x)*1.15;INP.ly+=(e.clientY-l.y)*1.15;l.x=e.clientX;l.y=e.clientY}});
-  const up=e=>{if(e.pointerId===JOY.id){JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on');$('knob').style.transform=''}delete look[e.pointerId]};tz.addEventListener('pointerup',up);tz.addEventListener('pointercancel',up);
-  function moveJoy(e){const dx=e.clientX-JOY.x,dy=e.clientY-JOY.y,r=55,l=Math.hypot(dx,dy),k=Math.min(1,l/r);const nx=l?dx/l*k:0,ny=l?dy/l*k:0;INP.mx=Math.abs(nx)<.12?0:nx;INP.my=Math.abs(ny)<.12?0:ny;INP.sprint=l>r*1.25&&ny<-.5;$('knob').style.transform=`translate(${nx*r}px,${ny*r}px)`;$('joy').classList.toggle('run',INP.sprint)}
+  const up=e=>{if(e.pointerId===JOY.id)joyEnd();delete look[e.pointerId]};tz.addEventListener('pointerup',up);tz.addEventListener('pointercancel',up);
+  // закреплённый джойстик
+  const jf=$('bJoyFix');jf.addEventListener('pointerdown',e=>{if(GAME.state!=='play'||JOY.id)return;e.preventDefault();e.stopPropagation();audioInit();const r=jf.getBoundingClientRect();JOY.id=e.pointerId;JOY.x=r.left+r.width/2;JOY.y=r.top+r.height/2;JOY.r=r.width*.4;JOY.knob=jf.querySelector('.jk');try{jf.setPointerCapture(e.pointerId)}catch(_){}moveJoy(e)});
+  jf.addEventListener('pointermove',e=>{if(e.pointerId===JOY.id)moveJoy(e)});const jup=e=>{if(e.pointerId===JOY.id)joyEnd()};jf.addEventListener('pointerup',jup);jf.addEventListener('pointercancel',jup);
   // кнопки
-  const bind=(id,down,upf,drag)=>{const b=$(id);const st={};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();b.classList.add('dn');st[e.pointerId]={x:e.clientX,y:e.clientY};try{b.setPointerCapture(e.pointerId)}catch(_){}down&&down()});
+  const bind=(id,down,upf,drag)=>{const b=$(id);const st={};b.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;e.preventDefault();e.stopPropagation();audioInit();b.classList.add('dn');st[e.pointerId]={x:e.clientX,y:e.clientY};try{b.setPointerCapture(e.pointerId)}catch(_){}down&&down()});
     b.addEventListener('pointermove',e=>{if(drag&&st[e.pointerId]){INP.lx+=(e.clientX-st[e.pointerId].x)*1.15;INP.ly+=(e.clientY-st[e.pointerId].y)*1.15;st[e.pointerId]={x:e.clientX,y:e.clientY}}});
     const u=e=>{b.classList.remove('dn');delete st[e.pointerId];upf&&upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)};
   bind('bFire',()=>{INP.fire=true},()=>{INP.fire=false},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
@@ -125,7 +127,40 @@ function setupInput(){
   window.__onPause=()=>{if(GAME.state==='play'){pauseGame()}saveGame()};
   window.__back=()=>{if($('scr').classList.contains('on')){closeScreen();return 'ok'}if(GAME.state==='play'){pauseGame();return 'ok'}if(GAME.state==='pause'){resumeGame();return 'ok'}return 'exit'};
 }
-const JOY={id:null,x:0,y:0};
+const JOY={id:null,x:0,y:0,r:55,knob:null};
+function moveJoy(e){const dx=e.clientX-JOY.x,dy=e.clientY-JOY.y,r=JOY.r,l=Math.hypot(dx,dy),k=Math.min(1,l/r);const nx=l?dx/l*k:0,ny=l?dy/l*k:0;INP.mx=Math.abs(nx)<.12?0:nx;INP.my=Math.abs(ny)<.12?0:ny;INP.sprint=l>r*1.25&&ny<-.5;if(JOY.knob)JOY.knob.style.transform=`translate(${nx*r}px,${ny*r}px)`;$('joy').classList.toggle('run',INP.sprint)}
+function joyEnd(){if(JOY.knob)JOY.knob.style.transform='';JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on')}
+// ---------- расстановка кнопок ----------
+// [привязка по X: r — от правого края, l — от левого, c — от центра; смещение; привязка по Y: b/t; смещение; размер]
+const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bJoyFix'];
+const CTRL_N={bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bJoyFix:'Джойстик'};
+const LAY_STD={bFire:['r',60,'b',102,96],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],
+  bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bJoyFix:['l',115,'b',110,130]};
+function layPreset(n){const L=JSON.parse(JSON.stringify(LAY_STD));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}
+  if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
+function uiK(){return innerHeight<430?.86:1}
+function applyLayout(){const L=Object.assign(layPreset('std'),SET.layout||{}),W=innerWidth,H=innerHeight,k=uiK();for(const id of CTRL){const el=$(id),a=L[id];if(!el||!a)continue;const s=a[4]*k;
+  const cx=a[0]==='r'?W-a[1]*k:a[0]==='l'?a[1]*k:W/2+a[1]*k,cy=a[2]==='b'?H-a[3]*k:a[3]*k;Object.assign(el.style,{left:(cx-s/2)+'px',top:(cy-s/2)+'px',width:s+'px',height:s+'px',fontSize:Math.max(9,Math.min(17,s*.2))+'px'})}
+  document.body.classList.toggle('joyfix',!!SET.joyFix);const fl=L.bFire;document.body.classList.toggle('lefty',fl&&(fl[0]==='l'||(fl[0]==='c'&&fl[1]<0)))}
+let EDIT=null;
+function editLayout(){EDIT={prev:GAME.state,sel:null,drag:null};GAME.state='edit';hideScreens();document.body.classList.add('editing');if(!document.body.classList.contains('touch')){document.body.classList.add('touch');EDIT.addedTouch=true}
+  $('hud').classList.add('on');$('editBar').classList.add('top');updEditBar();applyLayout()}
+function updEditBar(){$('eSel').textContent=EDIT&&EDIT.sel?CTRL_N[EDIT.sel]:'выберите кнопку';$('eJoy').textContent='Джойстик: '+(SET.joyFix?'закреплённый':'плавающий');document.querySelectorAll('.cb.sel').forEach(e=>e.classList.remove('sel'));if(EDIT&&EDIT.sel)$(EDIT.sel).classList.add('sel')}
+function setupEditor(){const hud=$('hud');
+  hud.addEventListener('pointerdown',e=>{if(GAME.state!=='edit')return;const b=e.target.closest('.cb');if(!b||!CTRL.includes(b.id))return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();
+    EDIT.sel=b.id;EDIT.drag={id:b.id,pid:e.pointerId,ox:e.clientX-(r.left+r.width/2),oy:e.clientY-(r.top+r.height/2),s:r.width};updEditBar();try{b.setPointerCapture(e.pointerId)}catch(_){}},true);
+  hud.addEventListener('pointermove',e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag,el=$(d.id);const cx=Math.max(d.s/2,Math.min(innerWidth-d.s/2,e.clientX-d.ox)),cy=Math.max(d.s/2,Math.min(innerHeight-d.s/2,e.clientY-d.oy));el.style.left=(cx-d.s/2)+'px';el.style.top=(cy-d.s/2)+'px';d.cx=cx;d.cy=cy},true);
+  const end=e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag;EDIT.drag=null;if(d.cx==null)return;saveCtrl(d.id,d.cx,d.cy,d.s)};
+  hud.addEventListener('pointerup',end,true);hud.addEventListener('pointercancel',end,true);
+  const resize=f=>{if(!EDIT||!EDIT.sel)return;const el=$(EDIT.sel),r=el.getBoundingClientRect();const s=Math.max(36,Math.min(170,r.width*f));saveCtrl(EDIT.sel,r.left+r.width/2,r.top+r.height/2,s);applyLayout()};
+  $('eSmall').onclick=()=>resize(1/1.12);$('eBig').onclick=()=>resize(1.12);
+  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{SET.layout=layPreset(b.dataset.pre);saveSet();applyLayout();toast('Раскладка: '+b.textContent,'#8dff8a',1.2)});
+  $('eJoy').onclick=()=>{SET.joyFix=!SET.joyFix;saveSet();applyLayout();updEditBar()};
+  $('eDone').onclick=()=>{document.body.classList.remove('editing');if(EDIT.addedTouch)document.body.classList.remove('touch');const prev=EDIT.prev;EDIT=null;document.querySelectorAll('.cb.sel').forEach(e=>e.classList.remove('sel'));
+    if(prev==='menu'){menuOpen()}else{GAME.state='pause';showScreen('pause')}};
+  addEventListener('resize',applyLayout)}
+function saveCtrl(id,cx,cy,s){const W=innerWidth,H=innerHeight,k=uiK();const ax=cx<W*.36?'l':cx>W*.64?'r':'c',ay=cy>H*.5?'b':'t';
+  const x=ax==='l'?cx:ax==='r'?W-cx:cx-W/2,y=ay==='b'?H-cy:cy;SET.layout=Object.assign(layPreset('std'),SET.layout||{});SET.layout[id]=[ax,x/k,ay,y/k,s/k];saveSet()}
 function pauseGame(){if(GAME.state!=='play')return;GAME.state='pause';INP.fire=false;INP.jump=false;if(document.pointerLockElement)document.exitPointerLock();showScreen('pause')}
 function resumeGame(){hideScreens();GAME.state='play';lastT=0}
 // ---------- HUD ----------

@@ -74,18 +74,21 @@ body:not(.touch) #touchZone{pointer-events:none}
 #hAmmo{font:700 20px var(--px)}#hAmmo b{font-size:28px}
 #fps{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font:700 11px var(--ui);opacity:.7}
 /* сенсорные кнопки */
-.tc{display:none}body.touch .tc{display:block}body.touch .minib.tc{display:flex}
+.tc{display:none}body.touch .tc{display:block}
 #joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18);display:none}#joy.on{display:block}#joy.run{border-color:#9ef07a}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.45);border:2px solid rgba(0,0,0,.4)}
 .joyhint{position:absolute;left:calc(env(safe-area-inset-left,0px) + 40px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:110px;height:110px;border-radius:50%;border:3px dashed rgba(255,255,255,.18)}
-.btns{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 54px);width:250px;height:250px;pointer-events:none}
 .cb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(20,24,32,.55);border:3px solid rgba(255,255,255,.4);display:grid;place-items:center;font:700 13px var(--px);text-shadow:0 1px 0 #000;touch-action:none;line-height:1.05;text-align:center}
-.cb.dn{background:rgba(255,255,255,.3)}.cb.act{border-color:#9ef07a;background:rgba(95,174,63,.4)}.cb.hot{border-color:var(--gold);background:rgba(255,204,34,.35);animation:hot 1s infinite}@keyframes hot{50%{transform:scale(1.07)}}
-#bFire{right:0;bottom:0;width:96px;height:96px;font-size:15px;background:rgba(200,40,40,.45);border-color:rgba(255,160,160,.7)}
-#bAim{right:104px;bottom:6px;width:62px;height:62px}#bJump{right:6px;bottom:104px;width:62px;height:62px}#bReload{right:176px;bottom:0;width:54px;height:54px}
-#bSwitch{right:104px;bottom:78px;width:54px;height:54px;font-size:18px}#bUse{right:74px;bottom:160px;width:58px;height:58px;font-size:11px}#bCrouch{right:8px;bottom:176px;width:50px;height:50px;font-size:11px}
-.minib{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;gap:10px;pointer-events:none}
-.minib .cb{position:relative;width:48px;height:48px;font-size:11px}.minib .cb b{display:block;font-size:16px}
+.cb.dn{background:rgba(255,255,255,.3)}
+.cb b{display:block;font-size:1.3em}#bFire{background:rgba(200,40,40,.45);border-color:rgba(255,160,160,.7)}
+#bJoyFix{display:none!important;background:rgba(0,0,0,.18);border-color:rgba(255,255,255,.35)}#bJoyFix .jk{width:44%;height:44%;border-radius:50%;background:rgba(255,255,255,.45)}
+body.lefty .joyhint{left:auto;right:calc(env(safe-area-inset-right,0px) + 40px)}body.lefty .wep{right:auto;left:calc(env(safe-area-inset-left,0px) + 14px);text-align:left}
+body.joyfix #bJoyFix{display:grid!important}body.joyfix .joyhint{display:none!important}body.joyfix.driving #bJoyFix{display:grid!important}
+body.editing .cb{border-style:dashed;border-color:#ffd23a;animation:none}body.editing .cb.sel{background:rgba(255,210,58,.35);border-style:solid}body.editing .joyhint{display:none}
+#editBar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:rgba(10,12,18,.88);border:3px solid #000;padding:10px;pointer-events:auto;text-align:center;width:min(92vw,420px);z-index:5}
+body.editing #editBar{display:block}#editBar.top{top:8px;transform:translateX(-50%)}.eb-t{font:600 12px var(--ui);margin-bottom:8px}.eb-r{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap}
+.eb-r button{padding:7px 10px;background:#2a2f38;border:2px solid #000;font:700 12px var(--px)}.eb-r button.g{background:#3f8a2a}#eSmall,#eBig{width:40px;font-size:18px}#eSel{min-width:110px;font:700 13px var(--px);color:#ffd23a}
+body.editing #touchZone,body.editing #mis,body.editing #toasts{pointer-events:none}.cb.act{border-color:#9ef07a;background:rgba(95,174,63,.4)}.cb.hot{border-color:var(--gold);background:rgba(255,204,34,.35);animation:hot 1s infinite}@keyframes hot{50%{transform:scale(1.07)}}
 body.driving #bAim,body.driving #bReload,body.driving #bSwitch,body.driving #bCrouch,body.driving #bJump,body.driving #bGren,body.driving #cross{display:none!important}
 body:not(.touch) .tc{display:none!important}
 /* ---------- окна ---------- */
@@ -119,7 +122,7 @@ body:not(.touch) .tc{display:none!important}
 textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid #000;font:11px/1.4 monospace;padding:8px;resize:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:#151a22;font:700 20px var(--px);padding:20px}
 @media (orientation:portrait){body.touch #rotate{display:flex}}
-@media (max-height:430px){.btns{transform:scale(.86);transform-origin:right bottom}.minib .cb{width:44px;height:44px}#mis{font-size:11px;top:calc(env(safe-area-inset-top,0px) + 70px)}#mis div:nth-child(n+3){display:none}}
+@media (max-height:430px){#mis{font-size:11px;top:calc(env(safe-area-inset-top,0px) + 70px)}#mis div:nth-child(n+3){display:none}}
 @media (max-width:700px){#mmWrap{right:auto;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px)}}
 </style>
 </head>
@@ -158,11 +161,14 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
   <div class="wep"><div id="hWep">Glock</div><div id="hAmmo">17 / 85</div></div>
   <div class="tc joyhint"></div>
   <div id="joy" class="tc"><div id="knob"></div></div>
-  <div class="btns tc">
-    <div class="cb" id="bFire">ОГОНЬ</div><div class="cb" id="bAim">ПРИЦЕЛ</div><div class="cb" id="bJump">ПРЫЖОК</div><div class="cb" id="bReload">⟳</div>
-    <div class="cb" id="bSwitch">⇄</div><div class="cb" id="bUse"><span id="useLbl">ДЕЙСТВ.</span></div><div class="cb" id="bCrouch">ПРИСЕСТЬ</div>
-  </div>
-  <div class="minib tc"><div class="cb" id="bGren"><b>💣</b><span id="nGren">2</span></div><div class="cb" id="bMed"><b>✚</b><span id="nMed">2</span></div><div class="cb" id="bCam"><b>👁</b>ВИД</div></div>
+  <div class="cb tc" id="bFire">ОГОНЬ</div><div class="cb tc" id="bAim">ПРИЦЕЛ</div><div class="cb tc" id="bJump">ПРЫЖОК</div><div class="cb tc" id="bReload">⟳</div>
+  <div class="cb tc" id="bSwitch">⇄</div><div class="cb tc" id="bUse"><span id="useLbl">ДЕЙСТВ.</span></div><div class="cb tc" id="bCrouch">ПРИСЕСТЬ</div>
+  <div class="cb tc" id="bGren"><b>💣</b><span id="nGren">2</span></div><div class="cb tc" id="bMed"><b>✚</b><span id="nMed">2</span></div><div class="cb tc" id="bCam"><b>👁</b>ВИД</div>
+  <div class="cb tc" id="bJoyFix"><div class="jk"></div></div>
+  <div id="editBar"><div class="eb-t">Перетаскивайте кнопки пальцем. Выбранную можно увеличить или уменьшить.</div>
+    <div class="eb-r"><button id="eSmall">−</button><span id="eSel">выберите кнопку</span><button id="eBig">+</button></div>
+    <div class="eb-r"><button data-pre="std">Стандарт</button><button data-pre="left">Левша</button><button data-pre="compact">Компакт</button><button data-pre="big">Крупные</button></div>
+    <div class="eb-r"><button id="eJoy">Джойстик: плавающий</button><button id="eDone" class="g">ГОТОВО</button></div></div>
   <div id="fps"></div>
 </section>
 
@@ -1062,7 +1068,7 @@ function init(){
   tpModel=playerModel();tpModel.visible=false;scene.add(tpModel);
   newGame();ensureMissions();
   addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
-  setupInput();menuOpen();requestAnimationFrame(loop)}
+  setupInput();setupEditor();applyLayout();menuOpen();requestAnimationFrame(loop)}
 function resetWorld(){for(const [k,c] of chunks){if(c.group){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}}chunks.clear();
   for(const z of ZS)scene.remove(z.m);ZS.length=0;for(const c of COINS)scene.remove(c.m);COINS.length=0;for(const p of PROJ)scene.remove(p.m);PROJ.length=0;GAME.boss=null;hideBossBar()}
 function startPlay(load){audioInit();resetWorld();if(load){try{loadGame()}catch(e){logErr('load '+e.message);newGame()}}else{newGame();P.mis={idx:0,active:[],done:0}}
@@ -1162,13 +1168,15 @@ function setupInput(){
   // сенсорное управление: джойстик слева (появляется под пальцем), обзор — правая часть
   const look={};
   const tz=$('touchZone');
-  tz.addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;audioInit();if(e.clientX<innerWidth*.42&&!JOY.id){JOY.id=e.pointerId;JOY.x=e.clientX;JOY.y=e.clientY;$('joy').style.left=e.clientX+'px';$('joy').style.top=e.clientY+'px';$('joy').classList.add('on');moveJoy(e)}
+  tz.addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;audioInit();const fr=$('bFire').getBoundingClientRect(),lefty=fr.left+fr.width/2<innerWidth/2;if(!SET.joyFix&&(lefty?e.clientX>innerWidth*.58:e.clientX<innerWidth*.42)&&!JOY.id){JOY.id=e.pointerId;JOY.x=e.clientX;JOY.y=e.clientY;JOY.r=55;JOY.knob=$('knob');$('joy').style.left=e.clientX+'px';$('joy').style.top=e.clientY+'px';$('joy').classList.add('on');moveJoy(e)}
     else{look[e.pointerId]={x:e.clientX,y:e.clientY}}try{tz.setPointerCapture(e.pointerId)}catch(_){}});
   tz.addEventListener('pointermove',e=>{if(e.pointerId===JOY.id)moveJoy(e);else if(look[e.pointerId]){const l=look[e.pointerId];INP.lx+=(e.clientX-l.x)*1.15;INP.ly+=(e.clientY-l.y)*1.15;l.x=e.clientX;l.y=e.clientY}});
-  const up=e=>{if(e.pointerId===JOY.id){JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on');$('knob').style.transform=''}delete look[e.pointerId]};tz.addEventListener('pointerup',up);tz.addEventListener('pointercancel',up);
-  function moveJoy(e){const dx=e.clientX-JOY.x,dy=e.clientY-JOY.y,r=55,l=Math.hypot(dx,dy),k=Math.min(1,l/r);const nx=l?dx/l*k:0,ny=l?dy/l*k:0;INP.mx=Math.abs(nx)<.12?0:nx;INP.my=Math.abs(ny)<.12?0:ny;INP.sprint=l>r*1.25&&ny<-.5;$('knob').style.transform=`translate(${nx*r}px,${ny*r}px)`;$('joy').classList.toggle('run',INP.sprint)}
+  const up=e=>{if(e.pointerId===JOY.id)joyEnd();delete look[e.pointerId]};tz.addEventListener('pointerup',up);tz.addEventListener('pointercancel',up);
+  // закреплённый джойстик
+  const jf=$('bJoyFix');jf.addEventListener('pointerdown',e=>{if(GAME.state!=='play'||JOY.id)return;e.preventDefault();e.stopPropagation();audioInit();const r=jf.getBoundingClientRect();JOY.id=e.pointerId;JOY.x=r.left+r.width/2;JOY.y=r.top+r.height/2;JOY.r=r.width*.4;JOY.knob=jf.querySelector('.jk');try{jf.setPointerCapture(e.pointerId)}catch(_){}moveJoy(e)});
+  jf.addEventListener('pointermove',e=>{if(e.pointerId===JOY.id)moveJoy(e)});const jup=e=>{if(e.pointerId===JOY.id)joyEnd()};jf.addEventListener('pointerup',jup);jf.addEventListener('pointercancel',jup);
   // кнопки
-  const bind=(id,down,upf,drag)=>{const b=$(id);const st={};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();b.classList.add('dn');st[e.pointerId]={x:e.clientX,y:e.clientY};try{b.setPointerCapture(e.pointerId)}catch(_){}down&&down()});
+  const bind=(id,down,upf,drag)=>{const b=$(id);const st={};b.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;e.preventDefault();e.stopPropagation();audioInit();b.classList.add('dn');st[e.pointerId]={x:e.clientX,y:e.clientY};try{b.setPointerCapture(e.pointerId)}catch(_){}down&&down()});
     b.addEventListener('pointermove',e=>{if(drag&&st[e.pointerId]){INP.lx+=(e.clientX-st[e.pointerId].x)*1.15;INP.ly+=(e.clientY-st[e.pointerId].y)*1.15;st[e.pointerId]={x:e.clientX,y:e.clientY}}});
     const u=e=>{b.classList.remove('dn');delete st[e.pointerId];upf&&upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)};
   bind('bFire',()=>{INP.fire=true},()=>{INP.fire=false},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
@@ -1179,7 +1187,40 @@ function setupInput(){
   window.__onPause=()=>{if(GAME.state==='play'){pauseGame()}saveGame()};
   window.__back=()=>{if($('scr').classList.contains('on')){closeScreen();return 'ok'}if(GAME.state==='play'){pauseGame();return 'ok'}if(GAME.state==='pause'){resumeGame();return 'ok'}return 'exit'};
 }
-const JOY={id:null,x:0,y:0};
+const JOY={id:null,x:0,y:0,r:55,knob:null};
+function moveJoy(e){const dx=e.clientX-JOY.x,dy=e.clientY-JOY.y,r=JOY.r,l=Math.hypot(dx,dy),k=Math.min(1,l/r);const nx=l?dx/l*k:0,ny=l?dy/l*k:0;INP.mx=Math.abs(nx)<.12?0:nx;INP.my=Math.abs(ny)<.12?0:ny;INP.sprint=l>r*1.25&&ny<-.5;if(JOY.knob)JOY.knob.style.transform=`translate(${nx*r}px,${ny*r}px)`;$('joy').classList.toggle('run',INP.sprint)}
+function joyEnd(){if(JOY.knob)JOY.knob.style.transform='';JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on')}
+// ---------- расстановка кнопок ----------
+// [привязка по X: r — от правого края, l — от левого, c — от центра; смещение; привязка по Y: b/t; смещение; размер]
+const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bJoyFix'];
+const CTRL_N={bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bJoyFix:'Джойстик'};
+const LAY_STD={bFire:['r',60,'b',102,96],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],
+  bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bJoyFix:['l',115,'b',110,130]};
+function layPreset(n){const L=JSON.parse(JSON.stringify(LAY_STD));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}
+  if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
+function uiK(){return innerHeight<430?.86:1}
+function applyLayout(){const L=Object.assign(layPreset('std'),SET.layout||{}),W=innerWidth,H=innerHeight,k=uiK();for(const id of CTRL){const el=$(id),a=L[id];if(!el||!a)continue;const s=a[4]*k;
+  const cx=a[0]==='r'?W-a[1]*k:a[0]==='l'?a[1]*k:W/2+a[1]*k,cy=a[2]==='b'?H-a[3]*k:a[3]*k;Object.assign(el.style,{left:(cx-s/2)+'px',top:(cy-s/2)+'px',width:s+'px',height:s+'px',fontSize:Math.max(9,Math.min(17,s*.2))+'px'})}
+  document.body.classList.toggle('joyfix',!!SET.joyFix);const fl=L.bFire;document.body.classList.toggle('lefty',fl&&(fl[0]==='l'||(fl[0]==='c'&&fl[1]<0)))}
+let EDIT=null;
+function editLayout(){EDIT={prev:GAME.state,sel:null,drag:null};GAME.state='edit';hideScreens();document.body.classList.add('editing');if(!document.body.classList.contains('touch')){document.body.classList.add('touch');EDIT.addedTouch=true}
+  $('hud').classList.add('on');$('editBar').classList.add('top');updEditBar();applyLayout()}
+function updEditBar(){$('eSel').textContent=EDIT&&EDIT.sel?CTRL_N[EDIT.sel]:'выберите кнопку';$('eJoy').textContent='Джойстик: '+(SET.joyFix?'закреплённый':'плавающий');document.querySelectorAll('.cb.sel').forEach(e=>e.classList.remove('sel'));if(EDIT&&EDIT.sel)$(EDIT.sel).classList.add('sel')}
+function setupEditor(){const hud=$('hud');
+  hud.addEventListener('pointerdown',e=>{if(GAME.state!=='edit')return;const b=e.target.closest('.cb');if(!b||!CTRL.includes(b.id))return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();
+    EDIT.sel=b.id;EDIT.drag={id:b.id,pid:e.pointerId,ox:e.clientX-(r.left+r.width/2),oy:e.clientY-(r.top+r.height/2),s:r.width};updEditBar();try{b.setPointerCapture(e.pointerId)}catch(_){}},true);
+  hud.addEventListener('pointermove',e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag,el=$(d.id);const cx=Math.max(d.s/2,Math.min(innerWidth-d.s/2,e.clientX-d.ox)),cy=Math.max(d.s/2,Math.min(innerHeight-d.s/2,e.clientY-d.oy));el.style.left=(cx-d.s/2)+'px';el.style.top=(cy-d.s/2)+'px';d.cx=cx;d.cy=cy},true);
+  const end=e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag;EDIT.drag=null;if(d.cx==null)return;saveCtrl(d.id,d.cx,d.cy,d.s)};
+  hud.addEventListener('pointerup',end,true);hud.addEventListener('pointercancel',end,true);
+  const resize=f=>{if(!EDIT||!EDIT.sel)return;const el=$(EDIT.sel),r=el.getBoundingClientRect();const s=Math.max(36,Math.min(170,r.width*f));saveCtrl(EDIT.sel,r.left+r.width/2,r.top+r.height/2,s);applyLayout()};
+  $('eSmall').onclick=()=>resize(1/1.12);$('eBig').onclick=()=>resize(1.12);
+  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{SET.layout=layPreset(b.dataset.pre);saveSet();applyLayout();toast('Раскладка: '+b.textContent,'#8dff8a',1.2)});
+  $('eJoy').onclick=()=>{SET.joyFix=!SET.joyFix;saveSet();applyLayout();updEditBar()};
+  $('eDone').onclick=()=>{document.body.classList.remove('editing');if(EDIT.addedTouch)document.body.classList.remove('touch');const prev=EDIT.prev;EDIT=null;document.querySelectorAll('.cb.sel').forEach(e=>e.classList.remove('sel'));
+    if(prev==='menu'){menuOpen()}else{GAME.state='pause';showScreen('pause')}};
+  addEventListener('resize',applyLayout)}
+function saveCtrl(id,cx,cy,s){const W=innerWidth,H=innerHeight,k=uiK();const ax=cx<W*.36?'l':cx>W*.64?'r':'c',ay=cy>H*.5?'b':'t';
+  const x=ax==='l'?cx:ax==='r'?W-cx:cx-W/2,y=ay==='b'?H-cy:cy;SET.layout=Object.assign(layPreset('std'),SET.layout||{});SET.layout[id]=[ax,x/k,ay,y/k,s/k];saveSet()}
 function pauseGame(){if(GAME.state!=='play')return;GAME.state='pause';INP.fire=false;INP.jump=false;if(document.pointerLockElement)document.exitPointerLock();showScreen('pause')}
 function resumeGame(){hideScreens();GAME.state='play';lastT=0}
 // ---------- HUD ----------
@@ -1258,7 +1299,7 @@ function setupBigMap(cv){const r=cv.getBoundingClientRect();const d=Math.min(2,w
 // ======================= ЭКРАНЫ: меню, магазин, оружие, карта, задания, настройки =======================
 const errs=[];function logErr(m){errs.push(new Date().toLocaleTimeString('ru-RU')+' '+m);if(errs.length>60)errs.shift()}
 addEventListener('error',e=>logErr((e.message||'ошибка')+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>logErr('Promise: '+(e.reason&&e.reason.message||e.reason)));
-const VERSION='CrafterZone 1.1';
+const VERSION='CrafterZone 1.2';
 function menuOpen(){GAME.state='menu';$('hud').classList.remove('on');$('menu').classList.add('on');$('bCont').style.display=hasSave()?'':'none';hideScreens();
   if(hasSave()){try{const s=JSON.parse(localStorage.getItem(SAVEKEY));$('contInfo').textContent='Уровень '+s.level+' · '+(s.coins||0).toLocaleString('ru-RU')+' монет'}catch(e){}}}
 function hideScreens(){$('scr').classList.remove('on');$('scr').dataset.k=''}
@@ -1267,7 +1308,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function wStats(w){if(w.mel)return `Урон ${w.d} · ${w.rpm} уд/мин · ближний бой`;return `Урон ${w.d}${w.pel>1?'×'+w.pel:''} · ${w.rpm} выстр/мин · магазин ${w.mag} · запас ${w.res} · перезарядка ${w.rel}с`}
 function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==='play'&&k!=='dead'){GAME.state='shopPause';INP.fire=false;if(document.pointerLockElement)document.exitPointerLock()}
   GAME.fromPause=GAME.state==='pause'&&k!=='pause';s.dataset.k=k;s.classList.add('on');let h='';const close='<button class="x" id="xClose">✕</button>';
-  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ОРУЖИЕ И ИНВЕНТАРЬ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
+  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ОРУЖИЕ И ИНВЕНТАРЬ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" id="pLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
   if(k==='shop'){const tab=o.tab||'pistol';const tabs=[...Object.keys(CATS).map(c=>[c,CATS[c]]),['armor','Броня'],['grenade','Гранаты'],['med','Аптечки'],['ammo','Боеприпасы'],['upg','Улучшения']];
     h=`${close}<h2>МАГАЗИН <span class="coins">● ${P.coins.toLocaleString('ru-RU')}</span></h2><div class="tabs">${tabs.map(([id,n])=>`<button data-tab="${id}" class="${id===tab?'on':''}">${n}</button>`).join('')}</div><div class="list">`;
     if(CATS[tab]){for(const w of W.filter(x=>x.cat===tab)){const own=!!P.owned[w.id];h+=`<div class="item" style="border-color:${RAR[w.r].c}"><div class="ic" style="background:${RAR[w.r].c}22;color:${RAR[w.r].c}">${{pistol:'🔫',rifle:'︻',sniper:'⌖',shotgun:'≡',mg:'☰',scifi:'⚡',melee:'⚔'}[w.cat]}</div><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${RAR[w.r].n} · ${wStats(w)}</small></div>
@@ -1288,7 +1329,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
     <div class="row"><span>Чувствительность обзора</span><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${SET.sens}"></div>
     <div class="row"><span>Поле зрения</span><input type="range" id="fov" min="60" max="95" step="1" value="${SET.fov}"></div>
     <div class="row"><span>Бесконечные патроны</span>${tg('infAmmo',SET.infAmmo)}</div><div class="row"><span>Звук</span>${tg('sound',SET.sound)}</div><div class="row"><span>Музыка</span>${tg('music',SET.music)}</div><div class="row"><span>Вид от третьего лица</span>${tg('tp',SET.tp)}</div><div class="row"><span>Вибрация</span>${tg('vib',SET.vib)}</div><div class="row"><span>Показывать FPS</span>${tg('fps',SET.fps)}</div></div>
-    <button class="mb" id="bBug">СООБЩИТЬ ОБ ОШИБКЕ</button><button class="mb r" id="bReset">УДАЛИТЬ СОХРАНЕНИЕ</button>
+    <button class="mb" id="sLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" id="bBug">СООБЩИТЬ ОБ ОШИБКЕ</button><button class="mb r" id="bReset">УДАЛИТЬ СОХРАНЕНИЕ</button>
     <p class="note">Управление на компьютере: WASD — ходьба, мышь — обзор, ЛКМ — огонь, ПКМ — прицел, Пробел — прыжок, Shift — бег, C — присесть, R — перезарядка, Q — смена оружия, E — действие, F — аптечка, G — граната, V — камера, M — карта, B — магазин, I — инвентарь, J — задания.</p>`}
   if(k==='reset')h=`<h2>УДАЛИТЬ СОХРАНЕНИЕ?</h2><p class="note">Прогресс, монеты и оружие будут удалены. Это нельзя отменить.</p><button class="mb r" id="bResetYes">УДАЛИТЬ</button><button class="mb" data-s="settings">ОТМЕНА</button>`;
   if(k==='bug'){const rep=[VERSION,new Date().toLocaleString('ru-RU'),navigator.userAgent,'Экран '+innerWidth+'×'+innerHeight+' @'+(window.devicePixelRatio||1),'FPS '+fps+' · качество '+SET.quality,'Позиция '+P.pos.toArray().map(v=>v.toFixed(1)).join(', ')+' · уровень '+P.level+' · монет '+P.coins,'Зомби '+ZS.length+' · чанков '+chunks.size+' · состояние '+GAME.state,'Ошибки:',...(errs.length?errs:['нет'])].join('\n');
@@ -1298,7 +1339,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   if(k==='victory')h=`<h2 class="gold">ПОБЕДА!</h2><p class="note" style="font-size:15px">Зомби-Титан повержен! Мир всё ещё полон зомби — продолжайте исследовать, прокачиваться и выполнять задания.</p><button class="mb g" id="xClose">ПРОДОЛЖИТЬ</button>`;
   $('scrBody').innerHTML=h;
   const on=(id,f)=>{const e=$('scrBody').querySelector('#'+id);if(e)e.onclick=()=>{audioInit();f()}};
-  on('xClose',closeScreen);on('pInf',()=>{SET.infAmmo=!SET.infAmmo;saveSet();hudAmmo();showScreen('pause')});on('pRes',resumeGame);on('pMenu',()=>{saveGame();resetWorld();menuOpen()});on('bRespawn',respawn);on('bBug',()=>showScreen('bug'));on('bReset',()=>showScreen('reset'));
+  on('xClose',closeScreen);on('pLay',editLayout);on('sLay',()=>{if(GAME.state==='shopPause'||GAME.state==='play'){GAME.state='pause'}editLayout()});on('pInf',()=>{SET.infAmmo=!SET.infAmmo;saveSet();hudAmmo();showScreen('pause')});on('pRes',resumeGame);on('pMenu',()=>{saveGame();resetWorld();menuOpen()});on('bRespawn',respawn);on('bBug',()=>showScreen('bug'));on('bReset',()=>showScreen('reset'));
   on('bResetYes',()=>{localStorage.removeItem(SAVEKEY);toast('Сохранение удалено');resetWorld();hideScreens();menuOpen()});
   on('bCopy',()=>{const t=$('rep').value;const done=()=>toast('Отчёт скопирован — отправьте его Claude','#8dff8a',2.5);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{fbCopy(t);done()});else{fbCopy(t);done()}});
   b.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>showScreen(e.dataset.s));
