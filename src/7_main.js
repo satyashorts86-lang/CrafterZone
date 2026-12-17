@@ -123,7 +123,7 @@ function setupInput(){
     b.addEventListener('pointermove',e=>{if(drag&&st[e.pointerId]){INP.lx+=(e.clientX-st[e.pointerId].x)*1.15;INP.ly+=(e.clientY-st[e.pointerId].y)*1.15;st[e.pointerId]={x:e.clientX,y:e.clientY}}});
     const u=e=>{b.classList.remove('dn');delete st[e.pointerId];upf&&upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)};
   const fireHeld=new Set();bind('bFire',()=>{fireHeld.add(1);INP.fire=true},()=>{fireHeld.delete(1);INP.fire=fireHeld.size>0},true);bind('bFire2',()=>{fireHeld.add(2);INP.fire=true},()=>{fireHeld.delete(2);INP.fire=fireHeld.size>0},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
-  bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});bind('bRun',()=>{INP.runLock=!INP.runLock;if(INP.runLock){INP.crouch=false;$('bCrouch').classList.remove('act')}$('bRun').classList.toggle('act',!!INP.runLock);toast(INP.runLock?'Быстрый бег включён':'Быстрый бег выключен','#9ef07a',1)});
+  bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));$('hWepBox').addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;e.stopPropagation();e.preventDefault();switchWeapon(1)});bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});bind('bRun',()=>{INP.runLock=!INP.runLock;if(INP.runLock){INP.crouch=false;$('bCrouch').classList.remove('act')}$('bRun').classList.toggle('act',!!INP.runLock);toast(INP.runLock?'Быстрый бег включён':'Быстрый бег выключен','#9ef07a',1)});
   bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
   $('mis').addEventListener('click',e=>{if(!e.target.closest('.misEye')||GAME.state==='edit')return;SET.misHide=!SET.misHide;saveSet();hudMissions()});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
@@ -196,7 +196,7 @@ function hudBars(){const mh=maxHp();$('hpFill').style.width=(P.hp/mh*100)+'%';$(
   $('hpBar').classList.toggle('pois',P.poison>0);$('hpBar').classList.toggle('burn',P.burn>0)}
 function hudLevel(){$('hLvl').textContent=P.level;$('xpFill').style.width=(P.xp/xpNeed(P.level)*100)+'%'}
 function hudAmmo(){const w=curW(),o=P.owned[P.cur];$('hAmmo').innerHTML=w.mel?'∞':`<b>${o.ammo}</b> / ${SET.infAmmo?'∞':o.res}`}
-function hudWeapon(){const w=curW();$('hWep').textContent=w.n;$('hWep').style.color=RAR[w.r].c;hudAmmo()}
+function hudWeapon(){wtSet();const w=curW();$('hWep').textContent=w.n;$('hWep').style.color=RAR[w.r].c;hudAmmo()}
 function hudInv(){$('nGren').textContent=P.inv.grenade;$('nMed').textContent=P.inv.med}
 function hudMissions(){const m=P.mis.active.slice(0,3);$('mis').innerHTML=`<button class="misEye ${SET.misHide?'off':''}" title="Скрыть задания"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${SET.misHide?'<path d="M3 3l18 18"/>':''}</svg>${SET.misHide?'<span>Задания</span>':''}</button>`+(SET.misHide?'':m.map(x=>`<div class="${x.done?'ok':''}">${x.done?'✔ ':''}${x.n}${x.need>1?` <span>${Math.floor(x.prog)}/${x.need}</span>`:''}</div>`).join(''))}
 function hudAll(){hudBars();hudLevel();hudWeapon();hudInv();hudMissions();$('hCoins').textContent=P.coins.toLocaleString('ru-RU');document.body.classList.toggle('driving',!!P.veh)}
@@ -204,7 +204,7 @@ let hintT=0,mmT=0;
 function hudTick(dt){$('hCoins').textContent=P.coins.toLocaleString('ru-RU');hintT-=dt;if(hintT<=0){hintT=.25;const h=interactHint();$('bUse').classList.toggle('hot',!!h);$('useLbl').textContent=h||'';
   const day=dayLight(GAME.time)>-.15;$('clock').textContent=(day?'☀ ':'☾ ')+clockStr()+(WEATHER.kind!=='clear'?' · '+{rain:'дождь',fog:'туман',storm:'гроза'}[WEATHER.kind]:'');$('hTier').textContent='Зона '+(tierAt(P.pos.x,P.pos.z)+1)+(inSafe(P.pos.x,P.pos.z)?' · безопасно':'');
   if(P.veh)$('hAmmo').innerHTML=VT[P.veh.t].n+' · '+Math.max(0,Math.round(P.veh.hp/VT[P.veh.t].hp*100))+'%'}
-  mmT-=dt;if(mmT<=0){mmT=.2;drawMinimap();checkMarks()}drawCompass()}
+  mmT-=dt;if(mmT<=0){mmT=.2;drawMinimap();checkMarks()}drawCompass();wtTick(dt)}
 // компас вверху: стороны света, метки игрока, цель задания
 const MARK_COL=['#ff4a4a','#4ab8ff','#5fd35f','#ffb02e','#c46cff','#ff6ad5','#ffffff','#2ee6d6','#e6e62e'];
 function drawCompass(){const c=$('cmp');const d=Math.min(2,window.devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;if(!W)return;if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
