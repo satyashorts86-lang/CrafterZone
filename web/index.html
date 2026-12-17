@@ -200,7 +200,7 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
 // ======================= МИР: шум, блоки, генерация, чанки =======================
 const CH=16, WH=72, SEA=20;              // размер чанка, высота мира, уровень воды
 const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAVES:7,PLANKS:8,BRICK:9,CONCRETE:10,GLASS:11,ASPHALT:12,METAL:13,SNOW:14,
-  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31};
+  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31,LADDER:32};
 // свойства блоков: [имя, прозрачный, твёрдый, плитки атласа top/side/bottom]
 const BT=[];
 function defB(id,name,o){BT[id]=Object.assign({name,solid:true,transp:false,tiles:[0,0,0],hard:1},o)}
@@ -216,6 +216,7 @@ defB(B.ORE,'руда',{tiles:[24,24,24],hard:2});defB(B.WHITE,'белая пли
 defB(B.YELLOW,'жёлтый блок',{tiles:[27,27,27]});defB(B.COBBLE,'булыжник',{tiles:[28,28,28],hard:2});defB(B.ICE,'лёд',{tiles:[29,29,29]});
 defB(B.CRATE,'ящик',{tiles:[30,30,30]});defB(B.LINE,'разметка',{tiles:[31,31,31],hard:2});defB(B.SANDBAG,'мешки',{tiles:[32,32,32]});
 defB(B.DARK,'тёмная плитка',{tiles:[33,33,33],hard:3});defB(B.LAVA,'лава',{solid:false,transp:false,tiles:[34,34,34],glow:true});
+defB(B.LADDER,'лестница',{solid:false,transp:true,tiles:[35,35,35],ladder:true});
 const isSolid=id=>BT[id]&&BT[id].solid;
 
 // ---------- шум ----------
@@ -259,7 +260,7 @@ function chest(x,y,z,tier,tag){CHESTS.push({x,y,z,tier,tag:tag||'',id:x+','+y+',
 function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o.floor||B.PLANKS,base=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),fh=o.fh||4,H=floors*fh;
   const door=o.door||'s';const win=o.win!==false;const roof=o.roof||B.CONCRETE;
   const sx=x0+w-3,sz=z0+1; // лестничный пролёт в углу
-  struct(x0,base,z0,x0+w-1,base+H+2,z0+d-1,(set)=>{
+  struct(x0-1,base,z0-1,x0+w,base+H+2,z0+d,(set)=>{
     for(let y=base;y<=base+H;y++)for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++){
       const edge=x===x0||x===x0+w-1||z===z0||z===z0+d-1,ly=y-base,fl=ly%fh===0;
       if(ly===0){set(x,y,z,edge?wall:floor);continue}
@@ -278,6 +279,9 @@ function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o
     for(let f=0;f<floors-(o.roofAccess?0:1);f++){const by=base+f*fh;for(let i=0;i<fh;i++){set(sx,by+1+i,sz+i,B.PLANKS);set(sx-1,by+1+i,sz+i,B.PLANKS);for(let k=by+2+i;k<=by+fh&&k<=by+i+3;k++){if(k>by+1+i){set(sx,k,sz+i,k===by+fh&&f<floors-1?B.AIR:(k===by+fh?B.AIR:B.AIR));set(sx-1,k,sz+i,B.AIR)}}}}
     // парапет на крыше
     for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++)if(x===x0||x===x0+w-1||z===z0||z===z0+d-1)set(x,base+H+1,z,o.parapet||wall);
+    // наружная вертикальная лестница на крышу — у домов от 3 этажей, с противоположной от двери стороны
+    if(floors>=3&&!o.noLadder){const side={s:'n',n:'s',e:'w',w:'e'}[door];const lx=side==='w'?x0-1:side==='e'?x0+w:x0+2,lz=side==='n'?z0-1:side==='s'?z0+d:z0+2;
+      for(let y=base+1;y<=base+H+1;y++)set(lx,y,lz,B.LADDER)}
     // свет и мебель
     for(let f=0;f<floors;f++){const by=base+f*fh;set(x0+2,by+fh-1,z0+(d>>1),B.LAMP);if(w>6&&d>6){set(x0+2,by+1,z0+d-3,B.CRATE)}}
     if(o.cross){for(let k=-1;k<=1;k++){set(x0+(w>>1)+k,base+H-1,z0+d-1,B.RED);set(x0+(w>>1),base+H-1+k,z0+d-1,B.RED)}}
@@ -499,6 +503,7 @@ function makeAtlas(){
   tile(26,nz(200,40,40,20));tile(27,nz(230,200,40,20));tile(28,(x,y)=>rgb(120,120,120,((x+y*3)%7===0?-35:0)+(R()-.5)*40));
   tile(29,(x,y)=>rgb(170,210,245,(x===y||x===y+5?30:0)+(R()-.5)*10));tile(30,(x,y)=>rgb(160,120,70,(x<2||x>13||y<2||y>13||x===y||x===15-y?-45:0)+(R()-.5)*10));
   tile(31,()=>rgb(235,235,225,(R()-.5)*10));tile(32,(x,y)=>rgb(180,160,110,(y%5===0?-30:0)+(R()-.5)*16));tile(33,nz(45,48,58,14));
+  tile(35,(x,y)=>{const rail=x===2||x===3||x===12||x===13,rung=(y%5===1||y%5===2)&&x>3&&x<12;return rail?rgb(120,82,44,x%2?-20:0):rung?rgb(150,105,58,y%5===2?-25:0):'rgba(0,0,0,0)'});
   tile(34,(x,y)=>rgb(240,110,20,Math.sin(x*.8+y*.5)*30+(R()-.5)*30));
   const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.encoding=THREE.sRGBEncoding;return tex}
 
@@ -525,6 +530,10 @@ function buildChunkMesh(c){
   const tu=1/ATW,tv=1/ATH,e=.0015;
   for(let y=0;y<WH;y++)for(let z=0;z<CH;z++)for(let x=0;x<CH;x++){const id=d[idx(x,y,z)];if(!id)continue;const bt=BT[id];
     const g=id===B.WATER?G[2]:(bt.glow?G[3]:(bt.transp?G[1]:G[0]));
+    if(bt.ladder){let f=-1;for(const k of [4,5,0,1]){const F=FACES[k];if(isSolid(get(x+F.d[0],y,z+F.d[2]))){f=k;break}}if(f<0)f=4;const F=FACES[f];
+      const tile=bt.tiles[1],u0=(tile%ATW)*tu+e,v0=1-((tile/ATW|0)+1)*tv+e,u1=u0+tu-2*e,v1=v0+tv-2*e;const base=g.p.length/3;
+      for(let k=0;k<4;k++){const v=F.v[k];g.p.push(X0+x+v[0]-F.d[0]*.07,y+v[1],Z0+z+v[2]-F.d[2]*.07);g.c.push(.9,.9,.9)}
+      g.u.push(u0,v0,u1,v0,u1,v1,u0,v1);g.i.push(base,base+1,base+2,base,base+2,base+3);continue}
     for(let f=0;f<6;f++){const F=FACES[f],n=get(x+F.d[0],y+F.d[1],z+F.d[2]);const nt=BT[n];
       if(id===B.WATER){if(n===B.WATER||(nt.solid&&!nt.transp))continue;if(f!==2&&n!==B.AIR)continue}
       else{if(nt.solid&&!nt.transp)continue;if(n===id&&bt.transp)continue}
@@ -1341,7 +1350,10 @@ function updatePlayer(dt){
   let mx=(-INP.my)*fx+INP.mx*rx,mz=(-INP.my)*fz+INP.mx*rz;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   const acc=P.onGround?14:4;P.vel.x+=(mx*sp-P.vel.x)*Math.min(1,acc*dt);P.vel.z+=(mz*sp-P.vel.z)*Math.min(1,acc*dt);
   P.inWater=getBlock(Math.floor(P.pos.x),Math.floor(P.pos.y+.6),Math.floor(P.pos.z))===B.WATER;
-  if(P.inWater){P.vel.y-=8*dt;P.vel.y*=Math.pow(.3,dt);if(INP.jump)P.vel.y=Math.min(P.vel.y+20*dt,3.5)}else{P.vel.y-=25*dt;if(INP.jump&&P.onGround){P.vel.y=8.4;P.onGround=false;SND.jump()}}
+  const lad=!P.inWater&&!P.veh&&[0,.9,1.5].some(o=>getBlock(Math.floor(P.pos.x),Math.floor(P.pos.y+o),Math.floor(P.pos.z))===B.LADDER);
+  if(lad){P.vel.x*=.6;P.vel.z*=.6;P.vel.y=(INP.my>.35)?-3.5:(ml>.2||INP.jump)?4.2:-.4;P.onLadder=true;GAME.spawnFall=true}
+  else if(P.onLadder){P.onLadder=false;if(P.vel.y>0){P.vel.y=6;P.vel.x+=fx*2;P.vel.z+=fz*2}}
+  if(lad){}else   if(P.inWater){P.vel.y-=8*dt;P.vel.y*=Math.pow(.3,dt);if(INP.jump)P.vel.y=Math.min(P.vel.y+20*dt,3.5)}else{P.vel.y-=25*dt;if(INP.jump&&P.onGround){P.vel.y=8.4;P.onGround=false;SND.jump()}}
   if(P.vel.y<-40)P.vel.y=-40;const wasAir=!P.onGround,vy=P.vel.y;
   // приседание: не падать с края
   const h=P.crouch?1.5:1.8;moveBody(P,dt,.3,h,true);
@@ -1683,7 +1695,7 @@ $('bMSkin').onclick=()=>{audioInit();showScreen('skin')};$('bMWep').onclick=()=>
 window.onWeather=k=>{if(GAME.state==='play')toast({clear:'Погода прояснилась',rain:'Начинается дождь',fog:'Опускается туман',storm:'Надвигается гроза'}[k],'#aab4dd',2)};
 window.onThunder=()=>SND.thunder();
 $('fps').style.display=SET.fps?'':'none';
-if(/[?&]dbg/.test(location.search))window.__cz={setBlock,B,P,ZS,AMMOS,dropAmmo,dropMed,killZombie,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
+if(/[?&]dbg/.test(location.search))window.__cz={setBlock,getBlock,B,P,ZS,AMMOS,dropAmmo,dropMed,killZombie,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
 try{init()}catch(e){logErr('init '+e.message);document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;display:grid;place-items:center;background:#000;color:#fff;padding:20px;text-align:center;z-index:99">Не удалось запустить 3D-графику на этом устройстве.<br>'+esc(e.message)+'</div>')}
 
 })();

@@ -1,7 +1,7 @@
 // ======================= МИР: шум, блоки, генерация, чанки =======================
 const CH=16, WH=72, SEA=20;              // размер чанка, высота мира, уровень воды
 const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAVES:7,PLANKS:8,BRICK:9,CONCRETE:10,GLASS:11,ASPHALT:12,METAL:13,SNOW:14,
-  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31};
+  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31,LADDER:32};
 // свойства блоков: [имя, прозрачный, твёрдый, плитки атласа top/side/bottom]
 const BT=[];
 function defB(id,name,o){BT[id]=Object.assign({name,solid:true,transp:false,tiles:[0,0,0],hard:1},o)}
@@ -17,6 +17,7 @@ defB(B.ORE,'руда',{tiles:[24,24,24],hard:2});defB(B.WHITE,'белая пли
 defB(B.YELLOW,'жёлтый блок',{tiles:[27,27,27]});defB(B.COBBLE,'булыжник',{tiles:[28,28,28],hard:2});defB(B.ICE,'лёд',{tiles:[29,29,29]});
 defB(B.CRATE,'ящик',{tiles:[30,30,30]});defB(B.LINE,'разметка',{tiles:[31,31,31],hard:2});defB(B.SANDBAG,'мешки',{tiles:[32,32,32]});
 defB(B.DARK,'тёмная плитка',{tiles:[33,33,33],hard:3});defB(B.LAVA,'лава',{solid:false,transp:false,tiles:[34,34,34],glow:true});
+defB(B.LADDER,'лестница',{solid:false,transp:true,tiles:[35,35,35],ladder:true});
 const isSolid=id=>BT[id]&&BT[id].solid;
 
 // ---------- шум ----------
@@ -60,7 +61,7 @@ function chest(x,y,z,tier,tag){CHESTS.push({x,y,z,tier,tag:tag||'',id:x+','+y+',
 function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o.floor||B.PLANKS,base=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),fh=o.fh||4,H=floors*fh;
   const door=o.door||'s';const win=o.win!==false;const roof=o.roof||B.CONCRETE;
   const sx=x0+w-3,sz=z0+1; // лестничный пролёт в углу
-  struct(x0,base,z0,x0+w-1,base+H+2,z0+d-1,(set)=>{
+  struct(x0-1,base,z0-1,x0+w,base+H+2,z0+d,(set)=>{
     for(let y=base;y<=base+H;y++)for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++){
       const edge=x===x0||x===x0+w-1||z===z0||z===z0+d-1,ly=y-base,fl=ly%fh===0;
       if(ly===0){set(x,y,z,edge?wall:floor);continue}
@@ -79,6 +80,9 @@ function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o
     for(let f=0;f<floors-(o.roofAccess?0:1);f++){const by=base+f*fh;for(let i=0;i<fh;i++){set(sx,by+1+i,sz+i,B.PLANKS);set(sx-1,by+1+i,sz+i,B.PLANKS);for(let k=by+2+i;k<=by+fh&&k<=by+i+3;k++){if(k>by+1+i){set(sx,k,sz+i,k===by+fh&&f<floors-1?B.AIR:(k===by+fh?B.AIR:B.AIR));set(sx-1,k,sz+i,B.AIR)}}}}
     // парапет на крыше
     for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++)if(x===x0||x===x0+w-1||z===z0||z===z0+d-1)set(x,base+H+1,z,o.parapet||wall);
+    // наружная вертикальная лестница на крышу — у домов от 3 этажей, с противоположной от двери стороны
+    if(floors>=3&&!o.noLadder){const side={s:'n',n:'s',e:'w',w:'e'}[door];const lx=side==='w'?x0-1:side==='e'?x0+w:x0+2,lz=side==='n'?z0-1:side==='s'?z0+d:z0+2;
+      for(let y=base+1;y<=base+H+1;y++)set(lx,y,lz,B.LADDER)}
     // свет и мебель
     for(let f=0;f<floors;f++){const by=base+f*fh;set(x0+2,by+fh-1,z0+(d>>1),B.LAMP);if(w>6&&d>6){set(x0+2,by+1,z0+d-3,B.CRATE)}}
     if(o.cross){for(let k=-1;k<=1;k++){set(x0+(w>>1)+k,base+H-1,z0+d-1,B.RED);set(x0+(w>>1),base+H-1+k,z0+d-1,B.RED)}}

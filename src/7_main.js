@@ -45,7 +45,10 @@ function updatePlayer(dt){
   let mx=(-INP.my)*fx+INP.mx*rx,mz=(-INP.my)*fz+INP.mx*rz;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   const acc=P.onGround?14:4;P.vel.x+=(mx*sp-P.vel.x)*Math.min(1,acc*dt);P.vel.z+=(mz*sp-P.vel.z)*Math.min(1,acc*dt);
   P.inWater=getBlock(Math.floor(P.pos.x),Math.floor(P.pos.y+.6),Math.floor(P.pos.z))===B.WATER;
-  if(P.inWater){P.vel.y-=8*dt;P.vel.y*=Math.pow(.3,dt);if(INP.jump)P.vel.y=Math.min(P.vel.y+20*dt,3.5)}else{P.vel.y-=25*dt;if(INP.jump&&P.onGround){P.vel.y=8.4;P.onGround=false;SND.jump()}}
+  const lad=!P.inWater&&!P.veh&&[0,.9,1.5].some(o=>getBlock(Math.floor(P.pos.x),Math.floor(P.pos.y+o),Math.floor(P.pos.z))===B.LADDER);
+  if(lad){P.vel.x*=.6;P.vel.z*=.6;P.vel.y=(INP.my>.35)?-3.5:(ml>.2||INP.jump)?4.2:-.4;P.onLadder=true;GAME.spawnFall=true}
+  else if(P.onLadder){P.onLadder=false;if(P.vel.y>0){P.vel.y=6;P.vel.x+=fx*2;P.vel.z+=fz*2}}
+  if(lad){}else   if(P.inWater){P.vel.y-=8*dt;P.vel.y*=Math.pow(.3,dt);if(INP.jump)P.vel.y=Math.min(P.vel.y+20*dt,3.5)}else{P.vel.y-=25*dt;if(INP.jump&&P.onGround){P.vel.y=8.4;P.onGround=false;SND.jump()}}
   if(P.vel.y<-40)P.vel.y=-40;const wasAir=!P.onGround,vy=P.vel.y;
   // приседание: не падать с края
   const h=P.crouch?1.5:1.8;moveBody(P,dt,.3,h,true);
