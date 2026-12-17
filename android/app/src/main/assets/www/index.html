@@ -1443,13 +1443,19 @@ const LAY_STD={bFire:['r',60,'b',102,96],bFire2:['l',62,'b',230,78],bAim:['r',14
 function layPreset(n){const L=JSON.parse(JSON.stringify(Object.assign({},LAY_STD,PANEL_DEF)));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}for(const p of PANELS)L[p]=PANEL_DEF[p].slice();if(n==='left')L.hWepBox=['l',14,'b',10,1];if(n==='compact'||n==='big'){const f=n==='big'?1.12:.9;for(const p of PANELS)L[p][4]=f}
   if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
 function uiK(){return innerHeight<430?.86:1}
+// полоса HP босса — сразу под компасом; оповещения — над полосками здоровья
+function placeHud(){const H=innerHeight,hid=SET.hidden||{},bs=$('boss').style,ts=$('toasts').style;
+  const c=$('compass').getBoundingClientRect();if(!hid.compass&&c.height>0){bs.top=Math.round(c.bottom+2)+'px';bs.left=Math.round(c.left+c.width/2)+'px'}else{bs.top='8px';bs.left='50%'}
+  const r=$('hBars').getBoundingClientRect();if(!hid.hBars&&r.height>0){ts.left=Math.round(Math.min(innerWidth-160,Math.max(160,r.left+r.width/2)))+'px';
+    if(r.top+r.height/2>H/2){ts.top='auto';ts.bottom=Math.round(H-r.top+6)+'px';ts.flexDirection='column-reverse'}else{ts.bottom='auto';ts.top=Math.round(Math.max(r.bottom+8,$('boss').classList.contains('on')?c.bottom+50:0))+'px';ts.flexDirection='column'}}
+  else{ts.left='50%';ts.bottom='auto';ts.top='150px';ts.flexDirection='column'}}
 function applyLayout(){const L=Object.assign(layPreset('std'),SET.layout||{}),W=innerWidth,H=innerHeight,k=uiK();for(const id of CTRL){const el=$(id),a=L[id];if(!el||!a)continue;const s=a[4]*k;
   const cx=a[0]==='r'?W-a[1]*k:a[0]==='l'?a[1]*k:W/2+a[1]*k,cy=a[2]==='b'?H-a[3]*k:a[3]*k;Object.assign(el.style,{left:(cx-s/2)+'px',top:(cy-s/2)+'px',width:s+'px',height:s+'px',fontSize:Math.max(9,Math.min(17,s*.2))+'px'})}
   for(const id of PANELS){const el=$(id),a=L[id]||PANEL_DEF[id];if(!el)continue;const s=(a[4]||1)*k;el.style.left=el.style.right=el.style.top=el.style.bottom='';
     if(a[0]==='l')el.style.left=a[1]+'px';else if(a[0]==='r')el.style.right=a[1]+'px';else el.style.left=`calc(50% + ${a[1]}px)`;if(a[2]==='t')el.style.top=a[3]+'px';else el.style.bottom=a[3]+'px';
     el.style.transformOrigin=(a[0]==='l'?'left':a[0]==='r'?'right':'center')+' '+(a[2]==='t'?'top':'bottom');el.style.transform=(a[0]==='c'?'translateX(-50%) ':'')+`scale(${s})`}
   const HID=SET.hidden||{};for(const id of CTRL.concat(PANELS)){const el=$(id);if(el)el.classList.toggle('hid',!!HID[id])}
-  document.body.classList.toggle('joyfix',!!SET.joyFix);const fl=L.bFire;document.body.classList.toggle('lefty',fl&&(fl[0]==='l'||(fl[0]==='c'&&fl[1]<0)))}
+  document.body.classList.toggle('joyfix',!!SET.joyFix);const fl=L.bFire;document.body.classList.toggle('lefty',fl&&(fl[0]==='l'||(fl[0]==='c'&&fl[1]<0)));requestAnimationFrame(placeHud)}
 let EDIT=null;
 function editLayout(){INP.fire=false;INP.jump=false;joyEnd();if(document.pointerLockElement)document.exitPointerLock();EDIT={prev:GAME.state==='shopPause'?'pause':GAME.state,sel:null,drag:null};GAME.state='edit';hideScreens();document.body.classList.add('editing');if(!document.body.classList.contains('touch')){document.body.classList.add('touch');EDIT.addedTouch=true}
   $('hud').classList.add('on');$('editBar').classList.add('top');updEditBar();applyLayout()}
@@ -1518,7 +1524,7 @@ function drawCompass(){const c=$('cmp');const d=Math.min(2,window.devicePixelRat
   (P.marks||[]).forEach(mk=>pin(mk.x,mk.z,mk.c,dist(mk.x,mk.z)))}
 function checkMarks(){const pp=P.veh?P.veh.pos:P.pos;if(!P.marks)return;for(let i=P.marks.length-1;i>=0;i--){const mk=P.marks[i];if(Math.hypot(mk.x-pp.x,mk.z-pp.z)<5){P.marks.splice(i,1);toast('Вы дошли до метки','#8dff8a',1.8);SND.coin()}}}
 function clockStr(){const h=((GAME.time/DAYLEN*24)+6)%24;return String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0')}
-let bossEl=null;function showBossBar(z){$('boss').classList.add('on');$('bossName').textContent=z.name;updBossBar(z)}function updBossBar(z){$('bossFill').style.width=Math.max(0,z.hp/z.maxHp*100)+'%'}function hideBossBar(){$('boss').classList.remove('on')}
+let bossEl=null;function showBossBar(z){$('boss').classList.add('on');requestAnimationFrame(placeHud);$('bossName').textContent=z.name;updBossBar(z)}function updBossBar(z){$('bossFill').style.width=Math.max(0,z.hp/z.maxHp*100)+'%'}function hideBossBar(){$('boss').classList.remove('on')}
 // ---------- карта ----------
 const POI_ICON={shelter:'⛺',city:'🏙',hospital:'✚',shop:'🛒',plaza:'♛',base:'★',bunker:'▣',factory:'🏭',airport:'✈',gas:'⛽',tower:'▲',village:'⌂',mine:'⛏',lab:'⚗',lair:'☠'};
 function surfCol(x,z){const r=inCityRoad(x,z);if(r)return '#3a3a40';const h=heightAt(x,z);if(h<=SEA)return '#2c6bc8';const b=biomeAt(x,z);if(h>58||b==='snow')return '#e8eef4';if(b==='desert'||h<=SEA+1)return '#d8c88a';const f=flatInfo(x,z);if(f&&f.w>.95)return '#8a8a7a';
