@@ -1,7 +1,7 @@
 // ======================= ЭКРАНЫ: меню, магазин, оружие, карта, задания, настройки =======================
 const errs=[];function logErr(m){errs.push(new Date().toLocaleTimeString('ru-RU')+' '+m);if(errs.length>60)errs.shift()}
 addEventListener('error',e=>logErr((e.message||'ошибка')+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>logErr('Promise: '+(e.reason&&e.reason.message||e.reason)));
-const VERSION='CrafterZone 1.4';
+const VERSION='CrafterZone 1.5';
 function menuOpen(){GAME.state='menu';$('hud').classList.remove('on');$('menu').classList.add('on');$('bCont').style.display=hasSave()?'':'none';hideScreens();
   if(hasSave()){try{const s=JSON.parse(localStorage.getItem(SAVEKEY));$('contInfo').textContent='Уровень '+s.level+' · '+(s.coins||0).toLocaleString('ru-RU')+' монет'}catch(e){}}}
 function hideScreens(){$('scr').classList.remove('on');$('scr').dataset.k=''}
@@ -41,7 +41,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   if(k==='victory')h=`<h2 class="gold">ПОБЕДА!</h2><p class="note" style="font-size:15px">Зомби-Титан повержен! Мир всё ещё полон зомби — продолжайте исследовать, прокачиваться и выполнять задания.</p><button class="mb g" id="xClose">ПРОДОЛЖИТЬ</button>`;
   $('scrBody').innerHTML=h;
   const on=(id,f)=>{const e=$('scrBody').querySelector('#'+id);if(e)e.onclick=()=>{audioInit();f()}};
-  on('xClose',closeScreen);on('pLay',editLayout);on('sLay',()=>{if(GAME.state==='shopPause'||GAME.state==='play'){GAME.state='pause'}editLayout()});on('pInf',()=>{SET.infAmmo=!SET.infAmmo;saveSet();hudAmmo();showScreen('pause')});on('pRes',resumeGame);on('pMenu',()=>{saveGame();resetWorld();menuOpen()});on('bRespawn',respawn);on('bBug',()=>showScreen('bug'));on('bReset',()=>showScreen('reset'));
+  on('xClose',closeScreen);on('pLay',()=>{GAME.state='pause';editLayout()});on('sLay',()=>{if(GAME.state==='shopPause'||GAME.state==='play'){GAME.state='pause'}editLayout()});on('pInf',()=>{SET.infAmmo=!SET.infAmmo;saveSet();hudAmmo();showScreen('pause')});on('pRes',resumeGame);on('pMenu',()=>{saveGame();resetWorld();menuOpen()});on('bRespawn',respawn);on('bBug',()=>showScreen('bug'));on('bReset',()=>showScreen('reset'));
   on('bResetYes',()=>{localStorage.removeItem(SAVEKEY);toast('Сохранение удалено');resetWorld();hideScreens();menuOpen()});
   on('bCopy',()=>{const t=$('rep').value;const done=()=>toast('Отчёт скопирован — отправьте его Claude','#8dff8a',2.5);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{fbCopy(t);done()});else{fbCopy(t);done()}});
   b.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>showScreen(e.dataset.s));

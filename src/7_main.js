@@ -123,6 +123,7 @@ function setupInput(){
   bind('bFire',()=>{INP.fire=true},()=>{INP.fire=false},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
   bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});
   bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});
+  $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
   for(const [id,scr] of [['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&GAME.state==='play'){pauseGame();saveGame()}});
   window.__onPause=()=>{if(GAME.state==='play'){pauseGame()}saveGame()};
@@ -134,32 +135,41 @@ function joyEnd(){if(JOY.knob)JOY.knob.style.transform='';JOY.id=null;INP.mx=INP
 // ---------- расстановка кнопок ----------
 // [привязка по X: r — от правого края, l — от левого, c — от центра; смещение; привязка по Y: b/t; смещение; размер]
 const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bJoyFix'];
-const CTRL_N={bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bJoyFix:'Джойстик'};
+const PANELS=['hBars','hCoinBox','compass','hTools','mmWrap','mis','hWepBox'];
+const PANEL_DEF={hBars:['l',10,'t',8,1],hCoinBox:['l',10,'t',72,1],compass:['c',0,'t',4,1],hTools:['r',10,'t',8,1],mmWrap:['r',10,'t',56,1],mis:['l',10,'t',110,1],hWepBox:['r',14,'b',10,1]};
+const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bJoyFix:'Джойстик'};
 const LAY_STD={bFire:['r',60,'b',102,96],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],
   bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bJoyFix:['l',115,'b',110,130]};
-function layPreset(n){const L=JSON.parse(JSON.stringify(LAY_STD));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}
+function layPreset(n){const L=JSON.parse(JSON.stringify(Object.assign({},LAY_STD,PANEL_DEF)));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}for(const p of PANELS)L[p]=PANEL_DEF[p].slice();if(n==='left')L.hWepBox=['l',14,'b',10,1];if(n==='compact'||n==='big'){const f=n==='big'?1.12:.9;for(const p of PANELS)L[p][4]=f}
   if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
 function uiK(){return innerHeight<430?.86:1}
 function applyLayout(){const L=Object.assign(layPreset('std'),SET.layout||{}),W=innerWidth,H=innerHeight,k=uiK();for(const id of CTRL){const el=$(id),a=L[id];if(!el||!a)continue;const s=a[4]*k;
   const cx=a[0]==='r'?W-a[1]*k:a[0]==='l'?a[1]*k:W/2+a[1]*k,cy=a[2]==='b'?H-a[3]*k:a[3]*k;Object.assign(el.style,{left:(cx-s/2)+'px',top:(cy-s/2)+'px',width:s+'px',height:s+'px',fontSize:Math.max(9,Math.min(17,s*.2))+'px'})}
+  for(const id of PANELS){const el=$(id),a=L[id]||PANEL_DEF[id];if(!el)continue;const s=(a[4]||1)*k;el.style.left=el.style.right=el.style.top=el.style.bottom='';
+    if(a[0]==='l')el.style.left=a[1]+'px';else if(a[0]==='r')el.style.right=a[1]+'px';else el.style.left=`calc(50% + ${a[1]}px)`;if(a[2]==='t')el.style.top=a[3]+'px';else el.style.bottom=a[3]+'px';
+    el.style.transformOrigin=(a[0]==='l'?'left':a[0]==='r'?'right':'center')+' '+(a[2]==='t'?'top':'bottom');el.style.transform=(a[0]==='c'?'translateX(-50%) ':'')+`scale(${s})`}
   document.body.classList.toggle('joyfix',!!SET.joyFix);const fl=L.bFire;document.body.classList.toggle('lefty',fl&&(fl[0]==='l'||(fl[0]==='c'&&fl[1]<0)))}
 let EDIT=null;
-function editLayout(){EDIT={prev:GAME.state,sel:null,drag:null};GAME.state='edit';hideScreens();document.body.classList.add('editing');if(!document.body.classList.contains('touch')){document.body.classList.add('touch');EDIT.addedTouch=true}
+function editLayout(){INP.fire=false;INP.jump=false;joyEnd();if(document.pointerLockElement)document.exitPointerLock();EDIT={prev:GAME.state==='shopPause'?'pause':GAME.state,sel:null,drag:null};GAME.state='edit';hideScreens();document.body.classList.add('editing');if(!document.body.classList.contains('touch')){document.body.classList.add('touch');EDIT.addedTouch=true}
   $('hud').classList.add('on');$('editBar').classList.add('top');updEditBar();applyLayout()}
-function updEditBar(){$('eSel').textContent=EDIT&&EDIT.sel?CTRL_N[EDIT.sel]:'выберите кнопку';$('eJoy').textContent='Джойстик: '+(SET.joyFix?'закреплённый':'плавающий');document.querySelectorAll('.cb.sel').forEach(e=>e.classList.remove('sel'));if(EDIT&&EDIT.sel)$(EDIT.sel).classList.add('sel')}
+function updEditBar(){$('eSel').textContent=EDIT&&EDIT.sel?CTRL_N[EDIT.sel]:'выберите кнопку';$('eJoy').textContent='Джойстик: '+(SET.joyFix?'закреплённый':'плавающий');document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));if(EDIT&&EDIT.sel)$(EDIT.sel).classList.add('sel')}
 function setupEditor(){const hud=$('hud');
-  hud.addEventListener('pointerdown',e=>{if(GAME.state!=='edit')return;const b=e.target.closest('.cb');if(!b||!CTRL.includes(b.id))return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();
-    EDIT.sel=b.id;EDIT.drag={id:b.id,pid:e.pointerId,ox:e.clientX-(r.left+r.width/2),oy:e.clientY-(r.top+r.height/2),s:r.width};updEditBar();try{b.setPointerCapture(e.pointerId)}catch(_){}},true);
-  hud.addEventListener('pointermove',e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag,el=$(d.id);const cx=Math.max(d.s/2,Math.min(innerWidth-d.s/2,e.clientX-d.ox)),cy=Math.max(d.s/2,Math.min(innerHeight-d.s/2,e.clientY-d.oy));el.style.left=(cx-d.s/2)+'px';el.style.top=(cy-d.s/2)+'px';d.cx=cx;d.cy=cy},true);
-  const end=e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag;EDIT.drag=null;if(d.cx==null)return;saveCtrl(d.id,d.cx,d.cy,d.s)};
+  hud.addEventListener('pointerdown',e=>{if(GAME.state!=='edit')return;const b=e.target.closest('.cb,.edp');if(!b||!(CTRL.includes(b.id)||PANELS.includes(b.id)))return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();
+    EDIT.sel=b.id;const pan=PANELS.includes(b.id);if(pan){const L=Object.assign(layPreset('std'),SET.layout||{});const sc=(L[b.id][4]||1)*uiK();Object.assign(b.style,{left:r.left+'px',top:r.top+'px',right:'auto',bottom:'auto',transformOrigin:'left top',transform:`scale(${sc})`})}
+    EDIT.drag={id:b.id,pid:e.pointerId,pan,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,h:r.height,ocx:e.clientX-(r.left+r.width/2),ocy:e.clientY-(r.top+r.height/2),s:r.width};updEditBar();try{b.setPointerCapture(e.pointerId)}catch(_){}},true);
+  hud.addEventListener('pointermove',e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag,el=$(d.id);if(d.pan){const x=Math.max(0,Math.min(innerWidth-d.w,e.clientX-d.ox)),y=Math.max(0,Math.min(innerHeight-d.h,e.clientY-d.oy));el.style.left=x+'px';el.style.top=y+'px';d.moved=true;return}const cx=Math.max(d.s/2,Math.min(innerWidth-d.s/2,e.clientX-d.ox)),cy=Math.max(d.s/2,Math.min(innerHeight-d.s/2,e.clientY-d.oy));el.style.left=(cx-d.s/2)+'px';el.style.top=(cy-d.s/2)+'px';d.cx=cx;d.cy=cy},true);
+  const end=e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag;EDIT.drag=null;if(d.pan){if(d.moved)savePanel(d.id);applyLayout();updEditBar();return}if(d.cx==null)return;saveCtrl(d.id,d.cx,d.cy,d.s)};
   hud.addEventListener('pointerup',end,true);hud.addEventListener('pointercancel',end,true);
-  const resize=f=>{if(!EDIT||!EDIT.sel)return;const el=$(EDIT.sel),r=el.getBoundingClientRect();const s=Math.max(36,Math.min(170,r.width*f));saveCtrl(EDIT.sel,r.left+r.width/2,r.top+r.height/2,s);applyLayout()};
+  const resize=f=>{if(!EDIT||!EDIT.sel)return;if(PANELS.includes(EDIT.sel)){const L=Object.assign(layPreset('std'),SET.layout||{});const a=L[EDIT.sel].slice();a[4]=Math.max(.5,Math.min(2.2,(a[4]||1)*f));SET.layout=L;SET.layout[EDIT.sel]=a;saveSet();applyLayout();return}const el=$(EDIT.sel),r=el.getBoundingClientRect();const s=Math.max(36,Math.min(170,r.width*f));saveCtrl(EDIT.sel,r.left+r.width/2,r.top+r.height/2,s);applyLayout()};
   $('eSmall').onclick=()=>resize(1/1.12);$('eBig').onclick=()=>resize(1.12);
   document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{SET.layout=layPreset(b.dataset.pre);saveSet();applyLayout();toast('Раскладка: '+b.textContent,'#8dff8a',1.2)});
+  $('eMove').onclick=()=>{const b=$('editBar');const p=b.classList.contains('top')?'mid':b.classList.contains('bot')?'top':'bot';b.classList.remove('top','bot');if(p!=='mid')b.classList.add(p)};
   $('eJoy').onclick=()=>{SET.joyFix=!SET.joyFix;saveSet();applyLayout();updEditBar()};
-  $('eDone').onclick=()=>{document.body.classList.remove('editing');if(EDIT.addedTouch)document.body.classList.remove('touch');const prev=EDIT.prev;EDIT=null;document.querySelectorAll('.cb.sel').forEach(e=>e.classList.remove('sel'));
-    if(prev==='menu'){menuOpen()}else{GAME.state='pause';showScreen('pause')}};
+  $('eDone').onclick=()=>{document.body.classList.remove('editing');if(EDIT.addedTouch)document.body.classList.remove('touch');const prev=EDIT.prev;EDIT=null;document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
+    if(prev==='menu'){menuOpen()}else if(prev==='play'){GAME.state='play';lastT=0}else{GAME.state='pause';showScreen('pause')}};
   addEventListener('resize',applyLayout)}
+function savePanel(id){const el=$(id),r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight,cx=r.left+r.width/2,cy=r.top+r.height/2;const L=Object.assign(layPreset('std'),SET.layout||{});const sc=L[id][4]||1;
+  const ax=cx<W*.36?'l':cx>W*.64?'r':'c',ay=cy<H/2?'t':'b';const x=ax==='l'?r.left:ax==='r'?W-r.right:cx-W/2,y=ay==='t'?r.top:H-r.bottom;SET.layout=L;SET.layout[id]=[ax,Math.round(x),ay,Math.round(y),sc];saveSet()}
 function saveCtrl(id,cx,cy,s){const W=innerWidth,H=innerHeight,k=uiK();const ax=cx<W*.36?'l':cx>W*.64?'r':'c',ay=cy>H*.5?'b':'t';
   const x=ax==='l'?cx:ax==='r'?W-cx:cx-W/2,y=ay==='b'?H-cy:cy;SET.layout=Object.assign(layPreset('std'),SET.layout||{});SET.layout[id]=[ax,x/k,ay,y/k,s/k];saveSet()}
 function pauseGame(){if(GAME.state!=='play')return;GAME.state='pause';INP.fire=false;INP.jump=false;if(document.pointerLockElement)document.exitPointerLock();showScreen('pause')}

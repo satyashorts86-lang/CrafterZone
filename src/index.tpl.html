@@ -31,8 +31,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 #hud{position:fixed;inset:0;display:none;pointer-events:none;z-index:3}#hud.on{display:block}
 #touchZone{position:absolute;inset:0;pointer-events:auto;touch-action:none}
 body:not(.touch) #touchZone{pointer-events:none}
-.top{position:absolute;left:calc(env(safe-area-inset-left,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;align-items:flex-start;gap:10px}
-.bars{width:min(38vw,260px)}
+.edp{position:absolute}
+.bars{width:250px}
 .bar2{position:relative;height:18px;background:rgba(0,0,0,.55);border:2px solid #000;margin-bottom:4px}.bar2 i{display:block;height:100%;transition:width .15s}
 .bar2 span{position:absolute;inset:0;text-align:center;font:700 12px/14px var(--px);text-shadow:0 1px 0 #000}
 #hpFill{background:linear-gradient(#ff6a5a,#c82a2a)}#arFill{background:linear-gradient(#7ac8ff,#2a7ad2)}#hpBar.pois #hpFill{background:linear-gradient(#b8ff5a,#5aa82a)}#hpBar.burn #hpFill{background:linear-gradient(#ffb05a,#e0601a)}
@@ -40,14 +40,14 @@ body:not(.touch) #touchZone{pointer-events:none}
 .coinbox{font:700 18px var(--px);color:var(--gold);text-shadow:0 2px 0 #000;display:flex;align-items:center;gap:5px;padding:2px 8px;background:rgba(0,0,0,.45);border:2px solid #000}
 .coinbox::before{content:"";width:14px;height:14px;background:radial-gradient(circle at 35% 35%,#fff3a0,#ffcc22 50%,#b8860b);border-radius:50%;border:1px solid #6a4a00}
 .coinbox.pop{animation:cp .25s}@keyframes cp{50%{transform:scale(1.18)}}
-.tb{display:flex;gap:6px;margin-left:auto;pointer-events:auto}
+.tb{display:flex;gap:6px;pointer-events:auto}
 .tb button{width:40px;height:40px;background:rgba(0,0,0,.5);border:2px solid #000;font:700 18px var(--px);display:grid;place-items:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.15)}
 .tb button:active{background:rgba(255,255,255,.2)}
-#mmWrap{position:absolute;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 54px);text-align:center}
-#compass{flex:1;max-width:420px;min-width:120px;margin:0 auto;text-align:center}#cmp{width:100%;height:30px;display:block;background:linear-gradient(90deg,transparent,rgba(0,0,0,.45) 15%,rgba(0,0,0,.45) 85%,transparent)}
+#mmWrap{text-align:center}
+#compass{width:min(300px,32vw);text-align:center}#cmp{width:100%;height:30px;display:block;background:linear-gradient(90deg,transparent,rgba(0,0,0,.45) 15%,rgba(0,0,0,.45) 85%,transparent)}
 #cmpInfo{font:700 10px var(--px);text-shadow:0 1px 0 #000;opacity:.9;white-space:nowrap;overflow:hidden}
 #mm{width:84px;height:84px;border-radius:50%;border:3px solid #000;box-shadow:0 0 0 2px rgba(255,255,255,.25);display:block}
-#mis{position:absolute;left:calc(env(safe-area-inset-left,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 74px);max-width:min(46vw,300px);font:600 12px var(--ui);text-shadow:0 1px 2px #000}
+#mis{max-width:min(46vw,300px);font:600 12px var(--ui);text-shadow:0 1px 2px #000}
 #mis div{background:rgba(0,0,0,.38);border-left:3px solid var(--gold);padding:3px 6px;margin-bottom:3px}#mis div.ok{border-color:var(--g);color:#bfffb0}#mis span{color:var(--gold)}
 #boss{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 112px);transform:translateX(-50%);width:min(56vw,460px);display:none;text-align:center}#boss.on{display:block}
 #bossName{font:700 15px var(--px);color:#ff6a5a;text-shadow:0 2px 0 #000}#boss .bar2{height:16px}#bossFill{background:linear-gradient(#ff5a5a,#a01a1a);width:100%}
@@ -62,7 +62,7 @@ body:not(.touch) #touchZone{pointer-events:none}
 #nums .dnum{position:absolute;transform:translate(-50%,-50%);font:700 15px var(--px);text-shadow:0 2px 0 #000;animation:dn .7s forwards}@keyframes dn{to{transform:translate(-50%,-180%);opacity:0}}
 #toasts{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 150px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:min(90vw,560px)}
 .toast{background:rgba(10,12,18,.82);border:2px solid;padding:5px 12px;font:700 13px var(--ui);text-align:center;transition:opacity .4s,transform .4s}.toast.out{opacity:0;transform:translateY(-8px)}
-.wep{position:absolute;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);text-align:right;font:700 13px var(--px);text-shadow:0 2px 0 #000}
+.wep{text-align:right;font:700 13px var(--px);text-shadow:0 2px 0 #000}
 #hAmmo{font:700 20px var(--px)}#hAmmo b{font-size:28px}
 #fps{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font:700 11px var(--ui);opacity:.7}
 /* сенсорные кнопки */
@@ -74,11 +74,12 @@ body:not(.touch) #touchZone{pointer-events:none}
 .cb.dn{background:rgba(255,255,255,.3)}
 .cb b{display:block;font-size:1.3em}#bFire{background:rgba(200,40,40,.45);border-color:rgba(255,160,160,.7)}
 #bJoyFix{display:none!important;background:rgba(0,0,0,.18);border-color:rgba(255,255,255,.35)}#bJoyFix .jk{width:44%;height:44%;border-radius:50%;background:rgba(255,255,255,.45)}
-body.lefty .joyhint{left:auto;right:calc(env(safe-area-inset-right,0px) + 40px)}body.lefty .wep{right:auto;left:calc(env(safe-area-inset-left,0px) + 14px);text-align:left}
+body.lefty .joyhint{left:auto;right:calc(env(safe-area-inset-right,0px) + 40px)}
 body.joyfix #bJoyFix{display:grid!important}body.joyfix .joyhint{display:none!important}body.joyfix.driving #bJoyFix{display:grid!important}
+body.editing .edp{pointer-events:auto;outline:2px dashed #ffd23a;outline-offset:3px;touch-action:none}body.editing .edp.sel{outline-style:solid;background:rgba(255,210,58,.15)}body.editing .edp *{pointer-events:none}
 body.editing .cb{border-style:dashed;border-color:#ffd23a;animation:none}body.editing .cb.sel{background:rgba(255,210,58,.35);border-style:solid}body.editing .joyhint{display:none}
 #editBar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:rgba(10,12,18,.88);border:3px solid #000;padding:10px;pointer-events:auto;text-align:center;width:min(92vw,420px);z-index:5}
-body.editing #editBar{display:block}#editBar.top{top:8px;transform:translateX(-50%)}.eb-t{font:600 12px var(--ui);margin-bottom:8px}.eb-r{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap}
+body.editing #editBar{display:block}#editBar.top{top:8px;transform:translateX(-50%)}#editBar.bot{top:auto;bottom:8px;transform:translateX(-50%)}.eb-t{font:600 12px var(--ui);margin-bottom:8px}.eb-r{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap}
 .eb-r button{padding:7px 10px;background:#2a2f38;border:2px solid #000;font:700 12px var(--px)}.eb-r button.g{background:#3f8a2a}#eSmall,#eBig{width:40px;font-size:18px}#eSel{min-width:110px;font:700 13px var(--px);color:#ffd23a}
 body.editing #touchZone,body.editing #mis,body.editing #toasts{pointer-events:none}.cb.act{border-color:#9ef07a;background:rgba(95,174,63,.4)}.cb.hot{border-color:var(--gold);background:rgba(255,204,34,.35);animation:hot 1s infinite}@keyframes hot{50%{transform:scale(1.07)}}
 body.driving #bAim,body.driving #bReload,body.driving #bSwitch,body.driving #bCrouch,body.driving #bJump,body.driving #bGren,body.driving #cross{display:none!important}
@@ -115,7 +116,7 @@ body:not(.touch) .tc{display:none!important}
 textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid #000;font:11px/1.4 monospace;padding:8px;resize:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:#151a22;font:700 20px var(--px);padding:20px}
 @media (orientation:portrait){body.touch #rotate{display:flex}}
-@media (max-height:430px){#mis{font-size:11px;top:calc(env(safe-area-inset-top,0px) + 70px)}#mis div:nth-child(n+3){display:none}}
+@media (max-height:430px){#mis{font-size:11px}#mis div:nth-child(n+3){display:none}}
 </style>
 </head>
 <body>
@@ -137,31 +138,29 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
 <section id="hud">
   <div id="touchZone"></div>
   <div id="scope"></div><div id="hurt"></div><div id="cross"></div><div id="hitm"></div><div id="nums"></div>
-  <div class="top">
-    <div class="bars">
+  <div class="bars edp" id="hBars">
       <div class="bar2" id="hpBar"><i id="hpFill"></i><span>❤ <b id="hpTxt">100</b></span></div>
       <div class="bar2"><i id="arFill"></i><span>🛡 <b id="arTxt">0</b></span></div>
       <div class="lvl"><b>УР <span id="hLvl">1</span></b><div class="xp"><div id="xpFill"></div></div></div>
-    </div>
-    <div class="coinbox"><span id="hCoins">0</span></div>
-    <div id="compass"><canvas id="cmp"></canvas><div id="cmpInfo"><span id="clock"></span> · <span id="hTier"></span></div></div>
-    <div class="tb"><button id="tMis" title="Задания">!</button><button id="tInv" title="Инвентарь">⚔</button><button id="tShop" title="Магазин">$</button><button id="tMap" title="Карта">▦</button><button id="tPause" title="Пауза">II</button></div>
   </div>
-  <div id="mmWrap"><canvas id="mm" width="236" height="236"></canvas></div>
-  <div id="mis"></div>
+  <div class="coinbox edp" id="hCoinBox"><span id="hCoins">0</span></div>
+  <div id="compass" class="edp"><canvas id="cmp"></canvas><div id="cmpInfo"><span id="clock"></span> · <span id="hTier"></span></div></div>
+  <div class="tb edp" id="hTools"><button id="tEdit" title="Расставить кнопки">✎</button><button id="tMis" title="Задания">!</button><button id="tInv" title="Инвентарь">⚔</button><button id="tShop" title="Магазин">$</button><button id="tMap" title="Карта">▦</button><button id="tPause" title="Пауза">II</button></div>
+  <div id="mmWrap" class="edp"><canvas id="mm" width="236" height="236"></canvas></div>
+  <div id="mis" class="edp"></div>
   <div id="boss"><div id="bossName"></div><div class="bar2"><i id="bossFill"></i></div></div>
   <div id="toasts"></div>
-  <div class="wep"><div id="hWep">Glock</div><div id="hAmmo">17 / 85</div></div>
+  <div class="wep edp" id="hWepBox"><div id="hWep">Glock</div><div id="hAmmo">17 / 85</div></div>
   <div class="tc joyhint"></div>
   <div id="joy" class="tc"><div id="knob"></div></div>
   <div class="cb tc" id="bFire">ОГОНЬ</div><div class="cb tc" id="bAim">ПРИЦЕЛ</div><div class="cb tc" id="bJump">ПРЫЖОК</div><div class="cb tc" id="bReload">⟳</div>
   <div class="cb tc" id="bSwitch">⇄</div><div class="cb tc" id="bUse"><span id="useLbl">ДЕЙСТВ.</span></div><div class="cb tc" id="bCrouch">ПРИСЕСТЬ</div>
   <div class="cb tc" id="bGren"><b>💣</b><span id="nGren">2</span></div><div class="cb tc" id="bMed"><b>✚</b><span id="nMed">2</span></div><div class="cb tc" id="bCam"><b>👁</b>ВИД</div>
   <div class="cb tc" id="bJoyFix"><div class="jk"></div></div>
-  <div id="editBar"><div class="eb-t">Перетаскивайте кнопки пальцем. Выбранную можно увеличить или уменьшить.</div>
+  <div id="editBar"><div class="eb-t">Перетаскивайте пальцем кнопки, джойстик, здоровье, монеты, компас, мини-карту, задания и оружие. Выбранное можно увеличить или уменьшить.</div>
     <div class="eb-r"><button id="eSmall">−</button><span id="eSel">выберите кнопку</span><button id="eBig">+</button></div>
     <div class="eb-r"><button data-pre="std">Стандарт</button><button data-pre="left">Левша</button><button data-pre="compact">Компакт</button><button data-pre="big">Крупные</button></div>
-    <div class="eb-r"><button id="eJoy">Джойстик: плавающий</button><button id="eDone" class="g">ГОТОВО</button></div></div>
+    <div class="eb-r"><button id="eJoy">Джойстик: плавающий</button><button id="eMove">⇅ Сдвинуть панель</button><button id="eDone" class="g">ГОТОВО</button></div></div>
   <div id="fps"></div>
 </section>
 
