@@ -2,6 +2,8 @@
 // Файлы выбирает сам игрок, хранятся только на его устройстве (IndexedDB), в игру не встраиваются.
 const ZS_SLOTS=[['groan','Обычные зомби — стон, хрип'],['runner','Быстрые зомби, мутанты, пауки — визг'],['fire','Огненные зомби'],['scream','Крик, когда зомби заметил вас'],
   ['death','Смерть зомби'],['boss','Рёв боссов'],['crowd','Толпа зомби (фон, когда их много рядом)']];
+const WS_SLOTS=[['w_pistol','Пистолеты'],['w_rifle','Автоматы'],['w_shotgun','Дробовики'],['w_sniper','Снайперские винтовки'],['w_mg','Пулемёты'],['w_scifi','Фантастическое оружие'],
+  ['w_melee','Холодное оружие — взмах'],['w_reload_pistol','Перезарядка пистолета'],['w_reload_rifle','Перезарядка автомата'],['w_reload_shotgun','Перезарядка дробовика'],['w_reload_sniper','Перезарядка снайперки'],['w_reload_mg','Перезарядка пулемёта'],['w_reload','Перезарядка (для остального оружия)'],['w_empty','Пустой магазин (щелчок)'],['w_boom','Взрывы, гранаты, ракеты']];
 const ZSND={db:null,list:{},buf:{},ready:false,crowd:null,last:{},decoding:{}};
 function zsDB(){return new Promise((res,rej)=>{if(ZSND.db)return res(ZSND.db);const r=indexedDB.open('cz_zsnd',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'id'});r.onsuccess=()=>{ZSND.db=r.result;res(ZSND.db)};r.onerror=()=>rej(r.error)})}
 async function zsLoad(){try{const db=await zsDB();const all=await new Promise((res,rej)=>{const q=db.transaction('s').objectStore('s').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
@@ -17,14 +19,15 @@ async function zsBuf(id){if(ZSND.buf[id])return ZSND.buf[id];if(!AC||ZSND.decodi
     const ab=await rec.blob.arrayBuffer();let b=await new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej));
     if(b.duration>40){const len=Math.floor(40*b.sampleRate),nb=AC.createBuffer(b.numberOfChannels,len,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++)nb.copyToChannel(b.getChannelData(c).subarray(0,len),c);b=nb}
     ZSND.buf[id]=b;return b}catch(e){logErr('zsnd decode '+e.message);return null}finally{ZSND.decoding[id]=0}}
-const zsOn=()=>SET.zsnd!==false&&SET.sound;
+const zsOn=slot=>(slot&&slot[1]==='_'?SET.wsnd!==false:SET.zsnd!==false)&&SET.sound;
 // сыграть звук слота: true — если есть свой звук (тогда встроенный не нужен)
-function zsPlay(slot,dist,o){o=o||{};const L=ZSND.list[slot];if(!zsOn()||!L||!L.length||!AC)return false;const v=vol((SET.zsVol!=null?SET.zsVol:.8)*(o.v||1),dist||0);if(v<.01)return true;
+function zsPlay(slot,dist,o){o=o||{};const L=ZSND.list[slot];if(!zsOn(slot)||!L||!L.length||!AC)return false;const vv=slot[1]==='_'?(SET.wsVol!=null?SET.wsVol:.8):(SET.zsVol!=null?SET.zsVol:.8);const v=vol(vv*(o.v||1),dist||0);if(v<.01)return true;
   const now=AC.currentTime;if(ZSND.last[slot]&&now-ZSND.last[slot]<(o.gap!=null?o.gap:.35))return true;ZSND.last[slot]=now;
   const it=L[Math.random()*L.length|0],b=ZSND.buf[it.id];if(!b){zsBuf(it.id);return true}
-  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=(o.rate||1)*(.92+Math.random()*.16);s.connect(g);g.connect(MASTER);
-  let off=0,dur=b.duration;if(b.duration>8){dur=3.5+Math.random()*2;off=Math.random()*Math.max(0,b.duration-dur)}
-  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(v,now+.06);g.gain.setValueAtTime(v,now+Math.max(.1,dur-.3));g.gain.linearRampToValueAtTime(0,now+dur);s.start(now,off,dur+.05);return true}
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=(o.rate||1)*(o.weapon?.97+Math.random()*.06:.92+Math.random()*.16);s.connect(g);g.connect(MASTER);
+  let off=0,dur=b.duration;if(o.weapon){dur=Math.min(b.duration,o.max||1.4)}else if(b.duration>8){dur=3.5+Math.random()*2;off=Math.random()*Math.max(0,b.duration-dur)}
+  if(o.weapon){const q=ZSND.voices||(ZSND.voices=[]);q.push(s);if(q.length>6){const old=q.shift();try{old.stop()}catch(e){}}s.onended=()=>{const i=q.indexOf(s);if(i>=0)q.splice(i,1)}}
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(v,now+(o.weapon?.004:.06));g.gain.setValueAtTime(v,now+Math.max(.1,dur-.3));g.gain.linearRampToValueAtTime(0,now+dur);s.start(now,off,dur+.05);return true}
 // фон толпы: включается, когда рядом 6+ зомби
 function zsCrowd(n){const L=ZSND.list.crowd;if(!zsOn()||!L||!L.length||!AC||GAME.state!=='play'){zsCrowdStop();return}
   const want=Math.max(0,Math.min(1,(n-5)/8));if(want<=0&&!ZSND.crowd)return;
@@ -37,14 +40,21 @@ setInterval(()=>{if(!AC||!ZSND.ready)return;for(const k in ZSND.list)for(const i
 function zsSlotFor(z){if(z.boss)return 'boss';const t=z.type;return (t==='fast'||t==='night'||t==='spider'||t==='mutant')?'runner':t==='fire'?'fire':'groan'}
 // встроенный рёв босса заменяется своим, если он есть
 {const _b=SND.boss;SND.boss=function(){if(!zsPlay('boss',0,{gap:1}))_b.apply(SND,arguments)}}
+// оружие: свой звук выстрела по виду оружия
+{const W0={shot:SND.shot,reload:SND.reload,empty:SND.empty,melee:SND.melee,boom:SND.boom};
+  SND.shot=function(w){if(!zsPlay('w_'+(w.cat||'rifle'),0,{weapon:1,gap:0,max:w.auto?Math.max(.35,Math.min(1.2,60/(w.rpm||600)*4)):1.6}))W0.shot.apply(SND,arguments)};
+  SND.reload=function(){let w=null;try{w=curW()}catch(e){}const mx=w&&w.rel?reloadTime(w)+.25:3;const o={weapon:1,gap:.2,max:mx};if(!(w&&zsPlay('w_reload_'+w.cat,0,o))&&!zsPlay('w_reload',0,o))W0.reload.apply(SND,arguments)};
+  SND.empty=function(){if(!zsPlay('w_empty',0,{weapon:1,gap:.1,max:.6}))W0.empty.apply(SND,arguments)};
+  SND.melee=function(){if(!zsPlay('w_melee',0,{weapon:1,gap:.05,max:1}))W0.melee.apply(SND,arguments)};
+  SND.boom=function(d){if(!zsPlay('w_boom',d,{weapon:1,gap:.05,max:3}))W0.boom.apply(SND,arguments)}}
 zsLoad();
-function zsScreenHTML(close){const tg=(id,on)=>`<span class="tg ${on?'on':''}" data-t="${id}"></span>`;
-  return `${close}<h2>ЗВУКИ ЗОМБИ</h2><p class="note">Выберите свои звуки с телефона для каждого вида зомби и для боссов. Файлы хранятся только на вашем устройстве. Длинные записи можно — игра берёт из них случайные кусочки. Где своего звука нет, играет встроенный.</p>
-  <div class="rows"><div class="row"><span>Свои звуки зомби</span>${tg('zsnd',SET.zsnd!==false)}</div><div class="row"><span>Громкость</span><input type="range" id="zsVol" min="0" max="1.5" step="0.05" value="${SET.zsVol!=null?SET.zsVol:.8}"></div></div>
-  ${ZS_SLOTS.map(([k,n])=>`<h3 style="text-align:left">${n}</h3><div class="list">${(ZSND.list[k]||[]).map(t=>`<div class="item"><div class="ic">♪</div><div class="nm"><b>${esc(t.name)}</b></div><button class="buy s" data-zp="${k}|${t.id}">▶</button><button class="buy" style="background:#8a2a20" data-zd="${t.id}">✕</button></div>`).join('')}
+function zsScreenHTML(close,wep){const tg=(id,on)=>`<span class="tg ${on?'on':''}" data-t="${id}"></span>`;const VK=wep?'wsVol':'zsVol',TK=wep?'wsnd':'zsnd';
+  return `${close}<h2>${wep?'ЗВУКИ ОРУЖИЯ':'ЗВУКИ ЗОМБИ'}</h2><p class="note">${wep?'Выберите свои звуки выстрелов для каждого вида оружия, а также перезарядки и взрывов. Для автоматов и пулемётов лучше короткий звук одного выстрела — игра проигрывает его на каждый выстрел.':'Выберите свои звуки с телефона для каждого вида зомби и для боссов. Длинные записи можно — игра берёт из них случайные кусочки.'} Файлы хранятся только на вашем устройстве. Где своего звука нет, играет встроенный.</p>
+  <div class="rows"><div class="row"><span>${wep?'Свои звуки оружия':'Свои звуки зомби'}</span>${tg(TK,SET[TK]!==false)}</div><div class="row"><span>Громкость</span><input type="range" id="zsVol" data-vk="${VK}" min="0" max="1.5" step="0.05" value="${SET[VK]!=null?SET[VK]:.8}"></div></div>
+  ${(wep?WS_SLOTS:ZS_SLOTS).map(([k,n])=>`<h3 style="text-align:left">${n}</h3><div class="list">${(ZSND.list[k]||[]).map(t=>`<div class="item"><div class="ic">♪</div><div class="nm"><b>${esc(t.name)}</b></div><button class="buy s" data-zp="${k}|${t.id}">▶</button><button class="buy" style="background:#8a2a20" data-zd="${t.id}">✕</button></div>`).join('')}
     <label class="mb" style="cursor:pointer;margin:4px 0">＋ ДОБАВИТЬ<input type="file" data-za="${k}" accept="audio/*,.mp3,.m4a,.ogg,.wav" multiple style="display:none"></label></div>`).join('')}`}
-function zsScreenBind(){document.querySelectorAll('[data-za]').forEach(i=>i.onchange=async e=>{const f=[...(e.target.files||[])];if(!f.length)return;audioInit();const n=await zsAdd(i.dataset.za,f);toast('Добавлено звуков: '+n,'#8dff8a',1.5);showScreen('zsnd')});
-  document.querySelectorAll('[data-zd]').forEach(b=>b.onclick=async()=>{await zsDel(b.dataset.zd);showScreen('zsnd')});
+function zsScreenBind(){document.querySelectorAll('[data-za]').forEach(i=>i.onchange=async e=>{const f=[...(e.target.files||[])];if(!f.length)return;audioInit();const n=await zsAdd(i.dataset.za,f);toast('Добавлено звуков: '+n,'#8dff8a',1.5);showScreen(i.dataset.za[1]==='_'?'wsnd':'zsnd')});
+  document.querySelectorAll('[data-zd]').forEach(b=>b.onclick=async()=>{await zsDel(b.dataset.zd);showScreen($('scr').dataset.k)});
   document.querySelectorAll('[data-zp]').forEach(b=>b.onclick=async()=>{audioInit();const [slot,id]=b.dataset.zp.split('|');const buf=await zsBuf(id);if(!buf){toast('Не удалось открыть файл','#ff8a8a',1.5);return}
-    const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=SET.zsVol!=null?SET.zsVol:.8;s.connect(g);g.connect(MASTER);s.start(0,0,Math.min(buf.duration,5))});
-  const v=$('zsVol');if(v)v.oninput=e=>{SET.zsVol=+e.target.value;saveSet()}}
+    const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=slot[1]==='_'?(SET.wsVol!=null?SET.wsVol:.8):(SET.zsVol!=null?SET.zsVol:.8);s.connect(g);g.connect(MASTER);s.start(0,0,Math.min(buf.duration,5))});
+  const v=$('zsVol');if(v)v.oninput=e=>{SET[v.dataset.vk]=+e.target.value;saveSet()}}
