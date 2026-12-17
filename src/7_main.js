@@ -263,10 +263,15 @@ function drawBigMap(cv){const g=cv.getContext('2d'),S=cv.width,H=cv.height,V=MAP
   if(MAPV.base)g.drawImage(MAPV.base.c,ox+(MAPV.base.cx-MAPV.base.span/2)*sc,oy+(MAPV.base.cz-MAPV.base.span/2)*sc,MAPV.base.span*sc,MAPV.base.span*sc);
   if(MAPV.img)g.drawImage(MAPV.img.c,ox+(MAPV.img.cx-MAPV.img.span/2)*sc,oy+(MAPV.img.cz-MAPV.img.span/2)*sc,MAPV.img.span*sc,MAPV.img.span*sc);
   const M=(x,z)=>[ox+x*sc,oy+z*sc];g.textAlign='center';g.textBaseline='middle';const zoom=1700/V.span;
-  const LBL=[];const POIo=POI.slice().sort((p1,p2)=>(P.visited[p2.name]?1:0)-(P.visited[p1.name]?1:0)||(p1.type==='gas')-(p2.type==='gas'));
+  const LBL=[];
+  for(const id in LAIRS){if(!BOSSES[id])continue;const L=LAIRS[id];const [x,y]=M(L.x,L.z);if(x<-80||y<-80||x>S+80||y>H+80)continue;const dead=P.bossKilled[id];
+    g.font='bold 24px sans-serif';g.lineWidth=4;g.strokeStyle='#000';g.strokeText('☠',x+18,y-14);g.fillStyle=dead?'#6a6a6a':'#ff4a4a';g.fillText('☠',x+18,y-14);
+    const nm=BOSSES[id].n+(dead?' ✓':''),fs=15;g.font='bold '+fs+'px sans-serif';const tw=g.measureText(nm).width,lx=x+18;let ly=y-36,rc;for(const off of [-36,-60,8,32,-84,56]){ly=y-14+off+(off>0?14:0);rc=[lx-tw/2-5,ly-fs/2-3,tw+10,fs+6];if(!LBL.some(q=>rc[0]<q[0]+q[2]&&q[0]<rc[0]+rc[2]&&rc[1]<q[1]+q[3]&&q[1]<rc[1]+rc[3]))break}
+    if(Math.abs(ly-(y-14))>30){g.strokeStyle='rgba(255,80,80,.9)';g.lineWidth=2;g.beginPath();g.moveTo(lx,y-14);g.lineTo(lx,ly+(ly<y?fs/2:-fs/2));g.stroke()}
+    g.fillStyle=dead?'rgba(40,40,40,.8)':'rgba(120,10,10,.85)';g.fillRect(rc[0],rc[1],rc[2],rc[3]);g.strokeStyle='#000';g.lineWidth=2;g.strokeRect(rc[0],rc[1],rc[2],rc[3]);
+    g.fillStyle=dead?'#aaa':'#fff';g.fillText(nm,lx,ly+1);LBL.push(rc)}const POIo=POI.slice().sort((p1,p2)=>(P.visited[p2.name]?1:0)-(P.visited[p1.name]?1:0)||(p1.type==='gas')-(p2.type==='gas'));
   for(const p of POIo){const [x,y]=M(p.x,p.z);if(x<-50||y<-50||x>S+50||y>H+50)continue;g.font='bold '+Math.round(19+Math.min(12,zoom*2))+'px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(POI_ICON[p.type]||'•',x,y);g.fillText(POI_ICON[p.type]||'•',x,y);
     if(p.type!=='gas'||zoom>3){g.font='bold '+Math.round(15+Math.min(7,zoom))+'px sans-serif';const tw=g.measureText(p.name).width,fh=Math.round(15+Math.min(7,zoom)),rc=[x-tw/2-3,y+22-fh/2-2,tw+6,fh+4];if(LBL.some(q=>rc[0]<q[0]+q[2]&&q[0]<rc[0]+rc[2]&&rc[1]<q[1]+q[3]&&q[1]<rc[1]+rc[3]))continue;LBL.push(rc);g.lineWidth=4;g.strokeText(p.name,x,y+22);g.fillStyle=P.visited[p.name]?'#ffe08a':'#fff';g.fillText(p.name,x,y+22)}}
-  for(const id in LAIRS){const L=LAIRS[id];const [x,y]=M(L.x,L.z);g.font='bold 22px sans-serif';g.fillStyle=P.bossKilled[id]?'#6a6a6a':'#ff4a4a';g.fillText('☠',x+18,y-12)}
   for(const c of CHESTS){if(c.tag!=='supply'||OPENED.has(c.id))continue;const [x,y]=M(c.x,c.z);if(x<-10||y<-10||x>S+10||y>H+10)continue;drawChestIco(g,x,y,8)}
   for(const v of VEHS){if(v.dead)continue;const [x,y]=M(v.pos.x,v.pos.z);g.fillStyle='#8ad2ff';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)}
   if(zoom>4)for(const z of ZS){if(z.dead)continue;const [x,y]=M(z.pos.x,z.pos.z);g.fillStyle=z.boss?'#ff2a2a':'#e04040';g.fillRect(x-2,y-2,4,4)}
