@@ -58,6 +58,8 @@ function updVehDrive(dt){P.pos.copy(P.veh.pos);}
 // ---------- оружие (кадр) ----------
 function updWeapon(dt){const w=curW();if(!w||P.veh)return;WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
   if(WS.reload>0){WS.reload-=dt;if(WS.reload<=0){const o=P.owned[P.cur],need=magOf(w)-o.ammo,take=SET.infAmmo?need:Math.min(need,o.res);o.ammo+=take;if(!SET.infAmmo)o.res-=take;hudAmmo()}}
+  if(SET.autoReload!==false&&!w.mel&&WS.reload<=0&&GAME.state==='play'){const o=P.owned[P.cur];if(o){if(INP.fire)WS.idle=0;else WS.idle=(WS.idle||0)+dt;
+    if(o.ammo<=0&&(o.res>0||SET.infAmmo)&&WS.cd<=0)startReload();if(SET.autoReloadIdle&&WS.idle>2.5&&o.ammo<magOf(w)&&(o.res>0||SET.infAmmo)){WS.idle=0;startReload()}}}
   const wantAim=INP.aim&&!w.mel;WS.aimK+=((wantAim?1:0)-WS.aimK)*Math.min(1,dt*10);
   if(INP.fire&&(w.auto||w.mel||!WS.burstHeld)){tryFire(dt);WS.burstHeld=true}if(!INP.fire){WS.burstHeld=false;if(w.spin)WS.spin=Math.max(0,WS.spin-dt)}
   if(WS.flash)WS.flash.material.opacity=Math.max(0,WS.flash.material.opacity-dt*25);
