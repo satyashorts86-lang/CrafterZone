@@ -992,6 +992,57 @@ function wtTick(dt){if(!WT.r||!WT.m)return;WT.t+=dt;WT.acc+=dt;const fast=WT.fli
   WT.m.position.y=Math.sin(WT.t*2)*.03;WT.m.position.x=-fireK*.15;
   WT.r.render(WT.sc,WT.cam);const out=$('wepPic');if(out){const g=out.getContext('2d');g.clearRect(0,0,out.width,out.height);g.drawImage(WT.r.domElement,0,0,out.width,out.height)}}
 
+// ======================= СВОИ ЗВУКИ ЗОМБИ И БОССОВ =======================
+// Файлы выбирает сам игрок, хранятся только на его устройстве (IndexedDB), в игру не встраиваются.
+const ZS_SLOTS=[['groan','Обычные зомби — стон, хрип'],['runner','Быстрые зомби, мутанты, пауки — визг'],['fire','Огненные зомби'],['scream','Крик, когда зомби заметил вас'],
+  ['death','Смерть зомби'],['boss','Рёв боссов'],['crowd','Толпа зомби (фон, когда их много рядом)']];
+const ZSND={db:null,list:{},buf:{},ready:false,crowd:null,last:{},decoding:{}};
+function zsDB(){return new Promise((res,rej)=>{if(ZSND.db)return res(ZSND.db);const r=indexedDB.open('cz_zsnd',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'id'});r.onsuccess=()=>{ZSND.db=r.result;res(ZSND.db)};r.onerror=()=>rej(r.error)})}
+async function zsLoad(){try{const db=await zsDB();const all=await new Promise((res,rej)=>{const q=db.transaction('s').objectStore('s').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  ZSND.list={};for(const r of all.sort((a,b)=>a.order-b.order))(ZSND.list[r.slot]||(ZSND.list[r.slot]=[])).push({id:r.id,name:r.name});ZSND.ready=true}catch(e){logErr('zsnd db '+e.message)}}
+async function zsAdd(slot,files){const db=await zsDB();let n=0;for(const f of files){if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(f.name))continue;
+    const id='z'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name=f.name.replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' ');
+    await new Promise((res,rej)=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put({id,slot,name,blob:f,order:Date.now()+n});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});n++}
+  await zsLoad();return n}
+async function zsDel(id){const db=await zsDB();await new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=res;tx.onerror=res});delete ZSND.buf[id];if(ZSND.crowd&&ZSND.crowd.id===id)zsCrowdStop();await zsLoad()}
+// декодируем лениво; длинные записи обрезаем до 40 с, чтобы не тратить память
+async function zsBuf(id){if(ZSND.buf[id])return ZSND.buf[id];if(!AC||ZSND.decoding[id])return null;ZSND.decoding[id]=1;
+  try{const db=await zsDB();const rec=await new Promise((res,rej)=>{const q=db.transaction('s').objectStore('s').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});if(!rec)return null;
+    const ab=await rec.blob.arrayBuffer();let b=await new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej));
+    if(b.duration>40){const len=Math.floor(40*b.sampleRate),nb=AC.createBuffer(b.numberOfChannels,len,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++)nb.copyToChannel(b.getChannelData(c).subarray(0,len),c);b=nb}
+    ZSND.buf[id]=b;return b}catch(e){logErr('zsnd decode '+e.message);return null}finally{ZSND.decoding[id]=0}}
+const zsOn=()=>SET.zsnd!==false&&SET.sound;
+// сыграть звук слота: true — если есть свой звук (тогда встроенный не нужен)
+function zsPlay(slot,dist,o){o=o||{};const L=ZSND.list[slot];if(!zsOn()||!L||!L.length||!AC)return false;const v=vol((SET.zsVol!=null?SET.zsVol:.8)*(o.v||1),dist||0);if(v<.01)return true;
+  const now=AC.currentTime;if(ZSND.last[slot]&&now-ZSND.last[slot]<(o.gap!=null?o.gap:.35))return true;ZSND.last[slot]=now;
+  const it=L[Math.random()*L.length|0],b=ZSND.buf[it.id];if(!b){zsBuf(it.id);return true}
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=(o.rate||1)*(.92+Math.random()*.16);s.connect(g);g.connect(MASTER);
+  let off=0,dur=b.duration;if(b.duration>8){dur=3.5+Math.random()*2;off=Math.random()*Math.max(0,b.duration-dur)}
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(v,now+.06);g.gain.setValueAtTime(v,now+Math.max(.1,dur-.3));g.gain.linearRampToValueAtTime(0,now+dur);s.start(now,off,dur+.05);return true}
+// фон толпы: включается, когда рядом 6+ зомби
+function zsCrowd(n){const L=ZSND.list.crowd;if(!zsOn()||!L||!L.length||!AC||GAME.state!=='play'){zsCrowdStop();return}
+  const want=Math.max(0,Math.min(1,(n-5)/8));if(want<=0&&!ZSND.crowd)return;
+  if(!ZSND.crowd){const it=L[Math.random()*L.length|0],b=ZSND.buf[it.id];if(!b){zsBuf(it.id);return}const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(MASTER);s.start();ZSND.crowd={s,g,id:it.id}}
+  const tgt=want*(SET.zsVol!=null?SET.zsVol:.8)*.55;ZSND.crowd.g.gain.setTargetAtTime(tgt,AC.currentTime,.8);if(want<=0){const c=ZSND.crowd;setTimeout(()=>{if(ZSND.crowd===c&&c.g.gain.value<.02)zsCrowdStop()},3000)}}
+function zsCrowdStop(){if(ZSND.crowd){try{ZSND.crowd.s.stop()}catch(e){}ZSND.crowd=null}}
+setInterval(()=>{try{let n=0;const pp=P.veh?P.veh.pos:P.pos;for(const z of ZS)if(!z.dead&&!z.boss&&Math.hypot(z.pos.x-pp.x,z.pos.z-pp.z)<30)n++;zsCrowd(n)}catch(e){}},700);
+// предзагрузка, когда звук уже разрешён
+setInterval(()=>{if(!AC||!ZSND.ready)return;for(const k in ZSND.list)for(const it of ZSND.list[k])if(!ZSND.buf[it.id]){zsBuf(it.id);return}},1500);
+function zsSlotFor(z){if(z.boss)return 'boss';const t=z.type;return (t==='fast'||t==='night'||t==='spider'||t==='mutant')?'runner':t==='fire'?'fire':'groan'}
+// встроенный рёв босса заменяется своим, если он есть
+{const _b=SND.boss;SND.boss=function(){if(!zsPlay('boss',0,{gap:1}))_b.apply(SND,arguments)}}
+zsLoad();
+function zsScreenHTML(close){const tg=(id,on)=>`<span class="tg ${on?'on':''}" data-t="${id}"></span>`;
+  return `${close}<h2>ЗВУКИ ЗОМБИ</h2><p class="note">Выберите свои звуки с телефона для каждого вида зомби и для боссов. Файлы хранятся только на вашем устройстве. Длинные записи можно — игра берёт из них случайные кусочки. Где своего звука нет, играет встроенный.</p>
+  <div class="rows"><div class="row"><span>Свои звуки зомби</span>${tg('zsnd',SET.zsnd!==false)}</div><div class="row"><span>Громкость</span><input type="range" id="zsVol" min="0" max="1.5" step="0.05" value="${SET.zsVol!=null?SET.zsVol:.8}"></div></div>
+  ${ZS_SLOTS.map(([k,n])=>`<h3 style="text-align:left">${n}</h3><div class="list">${(ZSND.list[k]||[]).map(t=>`<div class="item"><div class="ic">♪</div><div class="nm"><b>${esc(t.name)}</b></div><button class="buy s" data-zp="${k}|${t.id}">▶</button><button class="buy" style="background:#8a2a20" data-zd="${t.id}">✕</button></div>`).join('')}
+    <label class="mb" style="cursor:pointer;margin:4px 0">＋ ДОБАВИТЬ<input type="file" data-za="${k}" accept="audio/*,.mp3,.m4a,.ogg,.wav" multiple style="display:none"></label></div>`).join('')}`}
+function zsScreenBind(){document.querySelectorAll('[data-za]').forEach(i=>i.onchange=async e=>{const f=[...(e.target.files||[])];if(!f.length)return;audioInit();const n=await zsAdd(i.dataset.za,f);toast('Добавлено звуков: '+n,'#8dff8a',1.5);showScreen('zsnd')});
+  document.querySelectorAll('[data-zd]').forEach(b=>b.onclick=async()=>{await zsDel(b.dataset.zd);showScreen('zsnd')});
+  document.querySelectorAll('[data-zp]').forEach(b=>b.onclick=async()=>{audioInit();const [slot,id]=b.dataset.zp.split('|');const buf=await zsBuf(id);if(!buf){toast('Не удалось открыть файл','#ff8a8a',1.5);return}
+    const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=SET.zsVol!=null?SET.zsVol:.8;s.connect(g);g.connect(MASTER);s.start(0,0,Math.min(buf.duration,5))});
+  const v=$('zsVol');if(v)v.oninput=e=>{SET.zsVol=+e.target.value;saveSet()}}
+
 // ======================= ИГРА: игрок, бой, зомби, боссы, транспорт, задания =======================
 const V3=THREE.Vector3;const _v=new V3(),_v2=new V3(),_v3=new V3();
 const GAME={state:'menu',time:DAYLEN*.3,t:0};
@@ -1128,7 +1179,7 @@ function hurtZombie(z,d,o){o=o||{};if(z.dead)return;if(z.armor)d*=1-z.armor*(o.e
   dmgNum(z.pos.clone().add(new V3(0,2*z.sc+.2,0)),Math.round(d),o.crit||o.head?'#ffd23a':'#ffffff');(o.head?SND.head:SND.hit)();hitMarker(o.head||o.crit);
   for(let i=0;i<3;i++)spawnPart(z.pos.clone().add(new V3(0,z.sc*1.3,0)),new V3((Math.random()-.5)*4,Math.random()*4,(Math.random()-.5)*4),z.T.col?z.T.col[0]:0x5a9a3a,.5,.12);
   if(z.boss)updBossBar(z);if(z.hp<=0)killZombie(z)}
-function killZombie(z){z.dead=true;P.kills++;P.stats.zk++;const gain=z.coin;dropCoins(z.pos.clone().add(new V3(0,1,0)),gain);if(z.boss||z.elite||Math.random()<.28)dropAmmo(z.pos.clone().add(new V3(0,1,0)),z.boss?3:z.elite?2:1);if(z.boss||Math.random()<(z.elite?.12:.03))dropMed(z.pos.clone().add(new V3(0,1.2,0)));addXP(Math.round(gain*2+5));
+function killZombie(z){z.dead=true;if(!z.boss){const pp=P.veh?P.veh.pos:P.pos;zsPlay('death',Math.hypot(z.pos.x-pp.x,z.pos.z-pp.z),{gap:.2,rate:z.sc>1.4?.8:1})}P.kills++;P.stats.zk++;const gain=z.coin;dropCoins(z.pos.clone().add(new V3(0,1,0)),gain);if(z.boss||z.elite||Math.random()<.28)dropAmmo(z.pos.clone().add(new V3(0,1,0)),z.boss?3:z.elite?2:1);if(z.boss||Math.random()<(z.elite?.12:.03))dropMed(z.pos.clone().add(new V3(0,1.2,0)));addXP(Math.round(gain*2+5));
   for(let i=0;i<12;i++)spawnPart(z.pos.clone().add(new V3(0,z.sc,0)),new V3((Math.random()-.5)*6,Math.random()*6,(Math.random()-.5)*6),z.T.col[i%3],.8,.18*z.sc);
   if(z.T.burn&&!z.boss)explode(z.pos.clone().add(new V3(0,1,0)),2.5,15,'z');
   missionEvent('kill',z);
@@ -1168,7 +1219,7 @@ function updZombies(dt){const night=isNight(GAME.time),pp=P.veh?P.veh.pos:P.pos;
     if(z.T.nightOnly&&!night){z.hp-=dt*20;if(z.hp<=0){z.dead=true;continue}}
     if(z.burn>0){z.burn-=dt;z.hp-=dt*12;if(Math.random()<.3)spawnPart(z.pos.clone().add(new V3(0,z.sc,0)),new V3(0,2,0),0xff7a1a,.4,.2,true);if(z.hp<=0){killZombie(z);continue}}
     if(z.hitT>0)z.hitT-=dt;if(z.stun>0){z.stun-=dt}
-    const detect=(night?48:34)+(z.boss?40:0);const chase=dist<detect||z.boss||z.alerted;
+    const detect=(night?48:34)+(z.boss?40:0);const chase=dist<detect||z.boss||z.alerted;if(chase&&!z.yelled&&!z.boss&&dist<22){z.yelled=1;if(Math.random()<.6)zsPlay('scream',dist,{gap:1.2,rate:z.sc>1.4?.8:1})}
     let tx=0,tz=0;
     if(chase&&!(z.stun>0)){// окружение: каждый зомби подходит со своей стороны
       let gx=pp.x,gz=pp.z;if(dist>2.2&&dist<9&&!z.boss){const a=z.orbit;gx+=Math.cos(a)*1.4;gz+=Math.sin(a)*1.4}
@@ -1194,7 +1245,7 @@ function updZombies(dt){const night=isNight(GAME.time),pp=P.veh?P.veh.pos:P.pos;
     if(z.T.ranged&&chase&&dist<24&&dist>4){z.shootT-=dt;if(z.shootT<=0){z.shootT=1.8+Math.random();const o=z.pos.clone().add(new V3(0,1.5*z.sc,0));const d=new V3(pp.x-o.x,pp.y+1.2-o.y,pp.z-o.z).normalize();d.x+=(Math.random()-.5)*.08;d.y+=(Math.random()-.5)*.05;if(losClear(o,new V3(pp.x,pp.y,pp.z),1)){spawnProj({pos:o,vel:d.multiplyScalar(30),dmg:z.dmg*.8,owner:'z',kind:'bullet',life:2});SND.shot(WBY.glock)}}}
     // прыжок мутанта
     if(z.T.leap&&chase&&dist<12&&dist>4&&z.onGround){z.leapT-=dt;if(z.leapT<=0){z.leapT=3;z.vel.y=9;z.vel.x=dx/dist*12;z.vel.z=dz/dist*12}}
-    z.groanT-=dt;if(z.groanT<=0){z.groanT=5+Math.random()*10;if(dist<30)SND.groan(dist)}
+    z.groanT-=dt;if(z.groanT<=0){z.groanT=5+Math.random()*10;if(dist<30&&!zsPlay(zsSlotFor(z),dist,{rate:z.sc>1.4?.8:1,gap:.25}))SND.groan(dist)}
     if(z.boss)bossAI(z,dt,dist,dx,dz,pp)}}
 function later(fn,ms){const go=()=>{if(GAME.state==='play')fn();else if(GAME.state!=='menu')setTimeout(go,200)};setTimeout(go,ms)}
 function bossAI(z,dt,dist,dx,dz,pp){const b=BOSSES[z.boss];if(z.charge>0)z.charge-=dt;z.abT-=dt;if(z.abT>0||dist>40)return;z.abT=2.5+Math.random()*2;
@@ -1632,7 +1683,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function wStats(w){if(w.mel)return `Урон ${w.d} · ${w.rpm} уд/мин · ближний бой`;return `Урон ${w.d}${w.pel>1?'×'+w.pel:''} · ${w.rpm} выстр/мин · магазин ${w.mag} · запас ${w.res} · перезарядка ${w.rel}с`}
 function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==='play'&&k!=='dead'){GAME.state='shopPause';INP.fire=false;if(document.pointerLockElement)document.exitPointerLock()}
   GAME.fromPause=GAME.state==='pause'&&k!=='pause';s.dataset.k=k;s.classList.add('on');let h='';const close='<button class="x" id="xClose">✕</button>';
-  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ОРУЖИЕ И ИНВЕНТАРЬ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pMus">МУЗЫКА: ${SET.music?'ВКЛ':'ВЫКЛ'}${usingMyMusic()&&MUS.cur>=0?' · '+esc(MUS.list[MUS.cur].name).slice(0,28):''}</button>${usingMyMusic()?'<button class="mb" id="pNext">СЛЕДУЮЩИЙ ТРЕК ⏭</button>':''}<button class="mb" data-s="music">МОЯ МУЗЫКА</button><button class="mb" id="pAR">АВТОПЕРЕЗАРЯДКА: ${SET.autoReload!==false?'ВКЛ':'ВЫКЛ'}</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" data-s="skin">СКИН ПЕРСОНАЖА</button><button class="mb" id="pLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
+  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ОРУЖИЕ И ИНВЕНТАРЬ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pMus">МУЗЫКА: ${SET.music?'ВКЛ':'ВЫКЛ'}${usingMyMusic()&&MUS.cur>=0?' · '+esc(MUS.list[MUS.cur].name).slice(0,28):''}</button>${usingMyMusic()?'<button class="mb" id="pNext">СЛЕДУЮЩИЙ ТРЕК ⏭</button>':''}<button class="mb" data-s="music">МОЯ МУЗЫКА</button><button class="mb" data-s="zsnd">ЗВУКИ ЗОМБИ</button><button class="mb" id="pAR">АВТОПЕРЕЗАРЯДКА: ${SET.autoReload!==false?'ВКЛ':'ВЫКЛ'}</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" data-s="skin">СКИН ПЕРСОНАЖА</button><button class="mb" id="pLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
   if(k==='shop'){const tab=o.tab||'pistol';const tabs=[...Object.keys(CATS).map(c=>[c,CATS[c]]),['armor','Броня'],['grenade','Гранаты'],['med','Аптечки'],['ammo','Боеприпасы'],['upg','Улучшения']];
     h=`${close}<h2>МАГАЗИН <span class="coins">● ${P.coins.toLocaleString('ru-RU')}</span></h2><div class="tabs">${tabs.map(([id,n])=>`<button data-tab="${id}" class="${id===tab?'on':''}">${n}</button>`).join('')}</div><div class="list">`;
     if(CATS[tab]){for(const w of W.filter(x=>x.cat===tab)){const own=!!P.owned[w.id];h+=`<div class="item" style="border-color:${RAR[w.r].c}"><div class="ic" style="background:${RAR[w.r].c}22;color:${RAR[w.r].c}">${{pistol:'🔫',rifle:'︻',sniper:'⌖',shotgun:'≡',mg:'☰',scifi:'⚡',melee:'⚔'}[w.cat]}</div><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${RAR[w.r].n} · ${wStats(w)}</small></div>
@@ -1652,7 +1703,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
     h=`${close}<h2>НАСТРОЙКИ</h2><div class="rows"><div class="row"><span>Качество графики</span><div class="seg">${['Низкое','Среднее','Высокое'].map((n,i)=>`<button data-q="${i}" class="${SET.quality===i?'on':''}">${n}</button>`).join('')}</div></div>
     <div class="row"><span>Чувствительность обзора</span><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${SET.sens}"></div>
     <div class="row"><span>Поле зрения</span><input type="range" id="fov" min="60" max="95" step="1" value="${SET.fov}"></div>
-    <div class="row"><span>Бесконечные патроны</span>${tg('infAmmo',SET.infAmmo)}</div><div class="row"><span>Автоперезарядка (пустой магазин)</span>${tg('autoReload',SET.autoReload!==false)}</div><div class="row"><span>Дозаряжать, когда не стреляю 2.5 с</span>${tg('autoReloadIdle',!!SET.autoReloadIdle)}</div><div class="row"><span>Звук</span>${tg('sound',SET.sound)}</div><div class="row"><span>Музыка</span>${tg('music',SET.music)}</div><div class="row"><span>Вид от третьего лица</span>${tg('tp',SET.tp)}</div><div class="row"><span>Вибрация</span>${tg('vib',SET.vib)}</div><div class="row"><span>Показывать FPS</span>${tg('fps',SET.fps)}</div></div>
+    <div class="row"><span>Бесконечные патроны</span>${tg('infAmmo',SET.infAmmo)}</div><div class="row"><span>Автоперезарядка (пустой магазин)</span>${tg('autoReload',SET.autoReload!==false)}</div><div class="row"><span>Дозаряжать, когда не стреляю 2.5 с</span>${tg('autoReloadIdle',!!SET.autoReloadIdle)}</div><div class="row"><span>Свои звуки зомби</span><button class="buy s" data-s="zsnd">ОТКРЫТЬ</button></div><div class="row"><span>Звук</span>${tg('sound',SET.sound)}</div><div class="row"><span>Музыка</span>${tg('music',SET.music)}</div><div class="row"><span>Вид от третьего лица</span>${tg('tp',SET.tp)}</div><div class="row"><span>Вибрация</span>${tg('vib',SET.vib)}</div><div class="row"><span>Показывать FPS</span>${tg('fps',SET.fps)}</div></div>
     <button class="mb" data-s="music">МОЯ МУЗЫКА</button><button class="mb" id="sLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" id="bBug">СООБЩИТЬ ОБ ОШИБКЕ</button><button class="mb r" id="bReset">УДАЛИТЬ СОХРАНЕНИЕ</button>
     <p class="note">Управление на компьютере: WASD — ходьба, мышь — обзор, ЛКМ — огонь, ПКМ — прицел, Пробел — прыжок, Shift — бег, C — присесть, R — перезарядка, Q — смена оружия, E — действие, F — аптечка, G — граната, V — камера, M — карта, B — магазин, I — инвентарь, J — задания.</p>`}
   if(k==='music'){const tg=(id,on)=>`<span class="tg ${on?'on':''}" data-t="${id}"></span>`;
@@ -1668,6 +1719,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   if(k==='intro')h=`<h2>CRAFTERZONE</h2><p class="note" style="font-size:15px">Мир захвачен зомби. Вы в убежище «Старт» — здесь зомби не появляются.<br><br>Исследуйте мир, открывайте сундуки, зарабатывайте монеты, покупайте оружие и прокачку, захватывайте вышки и побеждайте 11 боссов. Финальный враг — Зомби-Титан в Цитадели на юге.<br><br>Чем дальше от убежища, тем опаснее зомби. Ночью их больше.</p><button class="mb g" id="xClose">В БОЙ!</button>`;
   if(k==='victory')h=`<h2 class="gold">ПОБЕДА!</h2><p class="note" style="font-size:15px">Зомби-Титан повержен! Мир всё ещё полон зомби — продолжайте исследовать, прокачиваться и выполнять задания.</p><button class="mb g" id="xClose">ПРОДОЛЖИТЬ</button>`;
   if(k==='skin')h=skScreenHTML(close);
+  if(k==='zsnd')h=zsScreenHTML(close);
   $('scrBody').innerHTML=h;
   const on=(id,f)=>{const e=$('scrBody').querySelector('#'+id);if(e)e.onclick=()=>{audioInit();f()}};
   on('xClose',closeScreen);on('pMus',()=>{SET.music=!SET.music;saveSet();musBtn();showScreen('pause')});on('pNext',()=>{musNext();setTimeout(()=>showScreen('pause'),300)});on('pLay',()=>{GAME.state='pause';editLayout()});on('sLay',()=>{if(GAME.state==='shopPause'||GAME.state==='play'){GAME.state='pause'}editLayout()});on('pAR',()=>{SET.autoReload=SET.autoReload===false;saveSet();showScreen('pause')});on('pInf',()=>{SET.infAmmo=!SET.infAmmo;saveSet();hudAmmo();showScreen('pause')});on('pRes',resumeGame);on('pMenu',()=>{saveGame();resetWorld();menuOpen()});on('bRespawn',respawn);on('bBug',()=>showScreen('bug'));on('bReset',()=>showScreen('reset'));
@@ -1683,10 +1735,10 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   b.querySelectorAll('[data-mp]').forEach(e=>e.onclick=()=>{SET.music=true;SET.myMusic=true;saveSet();musBtn();musPlay(+e.dataset.mp);setTimeout(()=>showScreen('music'),300)});
   b.querySelectorAll('[data-md]').forEach(e=>e.onclick=async()=>{await musDel(e.dataset.md);showScreen('music')});
   const mv=b.querySelector('#musVol');if(mv)mv.oninput=()=>{SET.musVol=+mv.value;saveSet();if(MUS.audio)MUS.audio.volume=SET.musVol};
-  b.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const t=e.dataset.t;SET[t]=t==='myMusic'?!(SET.myMusic!==false):t==='autoReload'?SET.autoReload===false:!SET[t];musBtn();e.classList.toggle('on',t==='autoReload'?SET.autoReload!==false:!!SET[t]);saveSet();if(t==='fps')$('fps').style.display=SET.fps?'':'none';if(t==='infAmmo'){hudAmmo();toast(SET.infAmmo?'Бесконечные патроны включены':'Бесконечные патроны выключены','#8dff8a',1.5)}audioInit()});
+  b.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const t=e.dataset.t;SET[t]=t==='myMusic'?!(SET.myMusic!==false):(t==='autoReload'||t==='zsnd')?SET[t]===false:!SET[t];musBtn();e.classList.toggle('on',(t==='autoReload'||t==='zsnd')?SET[t]!==false:!!SET[t]);saveSet();if(t==='fps')$('fps').style.display=SET.fps?'':'none';if(t==='infAmmo'){hudAmmo();toast(SET.infAmmo?'Бесконечные патроны включены':'Бесконечные патроны выключены','#8dff8a',1.5)}audioInit()});
   b.querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{SET.quality=+e.dataset.q;saveSet();applyQuality();showScreen('settings')});
   const sens=b.querySelector('#sens');if(sens)sens.oninput=()=>{SET.sens=+sens.value;saveSet()};const fov=b.querySelector('#fov');if(fov)fov.oninput=()=>{SET.fov=+fov.value;camera.fov=SET.fov;camera.updateProjectionMatrix();saveSet()};
-  $('scrBody').classList.toggle('full',k==='map');$('scrBody').classList.toggle('wide',k==='skin');if(k==='skin')requestAnimationFrame(skScreenBind);if(k==='map')requestAnimationFrame(()=>setupBigMap($('bigMap')));if(k==='shop'||k==='inv')hudAll()}
+  $('scrBody').classList.toggle('full',k==='map');$('scrBody').classList.toggle('wide',k==='skin');if(k==='skin')requestAnimationFrame(skScreenBind);if(k==='zsnd')zsScreenBind();if(k==='map')requestAnimationFrame(()=>setupBigMap($('bigMap')));if(k==='shop'||k==='inv')hudAll()}
 function fbCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
 $('bNew').onclick=()=>{audioInit();if(hasSave()&&!confirm('Начать новую игру? Текущее сохранение будет заменено.'))return;localStorage.removeItem(SAVEKEY);startPlay(false)};
 $('bCont').onclick=()=>{audioInit();startPlay(true)};

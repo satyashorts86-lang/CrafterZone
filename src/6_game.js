@@ -134,7 +134,7 @@ function hurtZombie(z,d,o){o=o||{};if(z.dead)return;if(z.armor)d*=1-z.armor*(o.e
   dmgNum(z.pos.clone().add(new V3(0,2*z.sc+.2,0)),Math.round(d),o.crit||o.head?'#ffd23a':'#ffffff');(o.head?SND.head:SND.hit)();hitMarker(o.head||o.crit);
   for(let i=0;i<3;i++)spawnPart(z.pos.clone().add(new V3(0,z.sc*1.3,0)),new V3((Math.random()-.5)*4,Math.random()*4,(Math.random()-.5)*4),z.T.col?z.T.col[0]:0x5a9a3a,.5,.12);
   if(z.boss)updBossBar(z);if(z.hp<=0)killZombie(z)}
-function killZombie(z){z.dead=true;P.kills++;P.stats.zk++;const gain=z.coin;dropCoins(z.pos.clone().add(new V3(0,1,0)),gain);if(z.boss||z.elite||Math.random()<.28)dropAmmo(z.pos.clone().add(new V3(0,1,0)),z.boss?3:z.elite?2:1);if(z.boss||Math.random()<(z.elite?.12:.03))dropMed(z.pos.clone().add(new V3(0,1.2,0)));addXP(Math.round(gain*2+5));
+function killZombie(z){z.dead=true;if(!z.boss){const pp=P.veh?P.veh.pos:P.pos;zsPlay('death',Math.hypot(z.pos.x-pp.x,z.pos.z-pp.z),{gap:.2,rate:z.sc>1.4?.8:1})}P.kills++;P.stats.zk++;const gain=z.coin;dropCoins(z.pos.clone().add(new V3(0,1,0)),gain);if(z.boss||z.elite||Math.random()<.28)dropAmmo(z.pos.clone().add(new V3(0,1,0)),z.boss?3:z.elite?2:1);if(z.boss||Math.random()<(z.elite?.12:.03))dropMed(z.pos.clone().add(new V3(0,1.2,0)));addXP(Math.round(gain*2+5));
   for(let i=0;i<12;i++)spawnPart(z.pos.clone().add(new V3(0,z.sc,0)),new V3((Math.random()-.5)*6,Math.random()*6,(Math.random()-.5)*6),z.T.col[i%3],.8,.18*z.sc);
   if(z.T.burn&&!z.boss)explode(z.pos.clone().add(new V3(0,1,0)),2.5,15,'z');
   missionEvent('kill',z);
@@ -174,7 +174,7 @@ function updZombies(dt){const night=isNight(GAME.time),pp=P.veh?P.veh.pos:P.pos;
     if(z.T.nightOnly&&!night){z.hp-=dt*20;if(z.hp<=0){z.dead=true;continue}}
     if(z.burn>0){z.burn-=dt;z.hp-=dt*12;if(Math.random()<.3)spawnPart(z.pos.clone().add(new V3(0,z.sc,0)),new V3(0,2,0),0xff7a1a,.4,.2,true);if(z.hp<=0){killZombie(z);continue}}
     if(z.hitT>0)z.hitT-=dt;if(z.stun>0){z.stun-=dt}
-    const detect=(night?48:34)+(z.boss?40:0);const chase=dist<detect||z.boss||z.alerted;
+    const detect=(night?48:34)+(z.boss?40:0);const chase=dist<detect||z.boss||z.alerted;if(chase&&!z.yelled&&!z.boss&&dist<22){z.yelled=1;if(Math.random()<.6)zsPlay('scream',dist,{gap:1.2,rate:z.sc>1.4?.8:1})}
     let tx=0,tz=0;
     if(chase&&!(z.stun>0)){// окружение: каждый зомби подходит со своей стороны
       let gx=pp.x,gz=pp.z;if(dist>2.2&&dist<9&&!z.boss){const a=z.orbit;gx+=Math.cos(a)*1.4;gz+=Math.sin(a)*1.4}
@@ -200,7 +200,7 @@ function updZombies(dt){const night=isNight(GAME.time),pp=P.veh?P.veh.pos:P.pos;
     if(z.T.ranged&&chase&&dist<24&&dist>4){z.shootT-=dt;if(z.shootT<=0){z.shootT=1.8+Math.random();const o=z.pos.clone().add(new V3(0,1.5*z.sc,0));const d=new V3(pp.x-o.x,pp.y+1.2-o.y,pp.z-o.z).normalize();d.x+=(Math.random()-.5)*.08;d.y+=(Math.random()-.5)*.05;if(losClear(o,new V3(pp.x,pp.y,pp.z),1)){spawnProj({pos:o,vel:d.multiplyScalar(30),dmg:z.dmg*.8,owner:'z',kind:'bullet',life:2});SND.shot(WBY.glock)}}}
     // прыжок мутанта
     if(z.T.leap&&chase&&dist<12&&dist>4&&z.onGround){z.leapT-=dt;if(z.leapT<=0){z.leapT=3;z.vel.y=9;z.vel.x=dx/dist*12;z.vel.z=dz/dist*12}}
-    z.groanT-=dt;if(z.groanT<=0){z.groanT=5+Math.random()*10;if(dist<30)SND.groan(dist)}
+    z.groanT-=dt;if(z.groanT<=0){z.groanT=5+Math.random()*10;if(dist<30&&!zsPlay(zsSlotFor(z),dist,{rate:z.sc>1.4?.8:1,gap:.25}))SND.groan(dist)}
     if(z.boss)bossAI(z,dt,dist,dx,dz,pp)}}
 function later(fn,ms){const go=()=>{if(GAME.state==='play')fn();else if(GAME.state!=='menu')setTimeout(go,200)};setTimeout(go,ms)}
 function bossAI(z,dt,dist,dx,dz,pp){const b=BOSSES[z.boss];if(z.charge>0)z.charge-=dt;z.abT-=dt;if(z.abT>0||dist>40)return;z.abT=2.5+Math.random()*2;
