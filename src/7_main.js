@@ -36,7 +36,8 @@ function frame(dt){
     for(const p of POI){if(!P.visited[p.name]&&Math.hypot(pp.x-p.x,pp.z-p.z)<p.r+6){P.visited[p.name]=1;toast('Найдено место: '+p.name,'#8ad2ff',2.5);addXP(40)}}
     saveT+=dt;if(saveT>15){saveT=0;saveGame()}
     hudTick(dt)}
-  updParts(dt);updateCamera(dt);updateSky(GAME.time,pp,dt);renderer.render(scene,camera)}
+  // на паузе мир полностью замирает: частицы, дождь, снаряды и зомби стоят на месте
+  const live=GAME.state==='play'?dt:0;updParts(live);updateCamera(live);updateSky(GAME.time,pp,live);renderer.render(scene,camera)}
 // ---------- игрок ----------
 function updatePlayer(dt){
   const run=INP.sprint&&!P.crouch&&INP.my<-.3;const sp=(P.crouch?2.2:run?7.2:4.6)*(1+(P.upg.speed||0)*.05)*(P.slow>0?.55:1)*(P.inWater?.55:1)*(WS.aimK>.5?.65:1);
@@ -182,7 +183,23 @@ let hintT=0,mmT=0;
 function hudTick(dt){$('hCoins').textContent=P.coins.toLocaleString('ru-RU');hintT-=dt;if(hintT<=0){hintT=.25;const h=interactHint();$('bUse').classList.toggle('hot',!!h);$('useLbl').textContent=h||'ДЕЙСТВ.';
   const day=dayLight(GAME.time)>-.15;$('clock').textContent=(day?'☀ ':'☾ ')+clockStr()+(WEATHER.kind!=='clear'?' · '+{rain:'дождь',fog:'туман',storm:'гроза'}[WEATHER.kind]:'');$('hTier').textContent='Зона '+(tierAt(P.pos.x,P.pos.z)+1)+(inSafe(P.pos.x,P.pos.z)?' · безопасно':'');
   if(P.veh)$('hAmmo').innerHTML=VT[P.veh.t].n+' · '+Math.max(0,Math.round(P.veh.hp/VT[P.veh.t].hp*100))+'%'}
-  mmT-=dt;if(mmT<=0){mmT=.2;drawMinimap()}}
+  mmT-=dt;if(mmT<=0){mmT=.2;drawMinimap();checkMarks()}drawCompass()}
+// компас вверху: стороны света, метки игрока, цель задания
+const MARK_COL=['#ff4a4a','#4ab8ff','#5fd35f','#ffb02e','#c46cff','#ff6ad5','#ffffff','#2ee6d6','#e6e62e'];
+function drawCompass(){const c=$('cmp');const d=Math.min(2,window.devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;if(!W)return;if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);const head=-P.yaw,span=Math.PI*.6,cx=W/2;const X=rel=>cx+rel/span*W/2;
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));g.textAlign='center';g.textBaseline='middle';
+  const names=['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];
+  for(let deg=0;deg<360;deg+=15){const rel=wrap(deg*Math.PI/180-head);if(Math.abs(rel)>span)continue;const x=X(rel),main=deg%45===0;g.fillStyle=deg===0?'#ff5a4a':'#fff';g.globalAlpha=1-Math.abs(rel)/span*.6;
+    if(main){g.font='bold 12px sans-serif';g.fillText(names[deg/45],x,10);g.fillRect(x-.5,20,1,8)}else{g.fillRect(x-.5,22,1,5)}}
+  g.globalAlpha=1;g.fillStyle='#ffd23a';g.beginPath();g.moveTo(cx,H-1);g.lineTo(cx-5,H-7);g.lineTo(cx+5,H-7);g.fill();
+  const pp=P.veh?P.veh.pos:P.pos;const pin=(x,z,col,label,shape)=>{const b=Math.atan2(x-pp.x,-(z-pp.z));let rel=wrap(b-head);const out=Math.abs(rel)>span*.92;if(out)rel=Math.sign(rel)*span*.92;const px=X(rel);
+    g.fillStyle=col;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();if(shape==='d'){g.moveTo(px,4);g.lineTo(px+6,11);g.lineTo(px,18);g.lineTo(px-6,11)}else{g.moveTo(px-6,4);g.lineTo(px+6,4);g.lineTo(px,15)}g.closePath();g.stroke();g.fill();
+    if(out){g.font='bold 12px sans-serif';g.fillText(rel<0?'◀':'▶',px+(rel<0?-12:12),11)}g.font='bold 10px sans-serif';g.lineWidth=3;g.strokeText(label,px,24);g.fillStyle='#fff';g.fillText(label,px,24)};
+  const dist=(x,z)=>{const m=Math.round(Math.hypot(x-pp.x,z-pp.z));return m>=1000?(m/1000).toFixed(1)+'км':m+'м'};
+  const mt=P.mis.active.filter(m=>!m.done).map(missionTarget).find(Boolean);if(mt)pin(mt.x,mt.z,'#ffd23a',dist(mt.x,mt.z),'d');
+  (P.marks||[]).forEach(mk=>pin(mk.x,mk.z,mk.c,dist(mk.x,mk.z)))}
+function checkMarks(){const pp=P.veh?P.veh.pos:P.pos;if(!P.marks)return;for(let i=P.marks.length-1;i>=0;i--){const mk=P.marks[i];if(Math.hypot(mk.x-pp.x,mk.z-pp.z)<5){P.marks.splice(i,1);toast('Вы дошли до метки','#8dff8a',1.8);SND.coin()}}}
 function clockStr(){const h=((GAME.time/DAYLEN*24)+6)%24;return String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0')}
 let bossEl=null;function showBossBar(z){$('boss').classList.add('on');$('bossName').textContent=z.name;updBossBar(z)}function updBossBar(z){$('bossFill').style.width=Math.max(0,z.hp/z.maxHp*100)+'%'}function hideBossBar(){$('boss').classList.remove('on')}
 // ---------- карта ----------
@@ -198,6 +215,7 @@ function drawMinimap(){const c=$('mm'),g=c.getContext('2d'),S=c.width,RW=60,A=20
   g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';
   for(const p of POI){const [x,y]=R(p.x,p.z);if(!inR(x,y,8))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);g.fillStyle='#fff';g.fillText(POI_ICON[p.type]||'•',0,0);g.restore()}
   for(const v of VEHS){if(v.dead||!v.placed||P.veh===v)continue;const [x,y]=R(v.pos.x,v.pos.z);if(!inR(x,y))continue;g.fillStyle='#8ad2ff';g.fillRect(x-3,y-3,6,6)}
+  for(const mk of P.marks||[]){let [x,y]=R(mk.x,mk.z);const d=Math.hypot(x,y),lim=S/2-7;if(d>lim){x*=lim/d;y*=lim/d}g.fillStyle=mk.c;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(x,y+5);g.lineTo(x-5,y-4);g.lineTo(x+5,y-4);g.closePath();g.stroke();g.fill()}
   for(const z of ZS){if(z.dead)continue;const [x,y]=R(z.pos.x,z.pos.z);if(!inR(x,y))continue;g.fillStyle=z.boss?'#ff2a2a':z.elite?'#ffcc22':'#e04040';const s=z.boss?7:4;g.fillRect(x-s/2,y-s/2,s,s)}
   const mt=P.mis.active.filter(m=>!m.done).map(missionTarget).find(Boolean);if(mt){let [x,y]=R(mt.x,mt.z);const d=Math.hypot(x,y),lim=S/2-9;if(d>lim){x*=lim/d;y*=lim/d}g.fillStyle='#ffd23a';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,7);g.stroke();g.fill()}
   g.restore();g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(S/2,S/2-8);g.lineTo(S/2-6,S/2+6);g.lineTo(S/2+6,S/2+6);g.closePath();g.stroke();g.fill()}
@@ -217,6 +235,7 @@ function drawBigMap(cv){const g=cv.getContext('2d'),S=cv.width,H=cv.height,V=MAP
   for(const v of VEHS){if(v.dead)continue;const [x,y]=M(v.pos.x,v.pos.z);g.fillStyle='#8ad2ff';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)}
   if(zoom>4)for(const z of ZS){if(z.dead)continue;const [x,y]=M(z.pos.x,z.pos.z);g.fillStyle=z.boss?'#ff2a2a':'#e04040';g.fillRect(x-2,y-2,4,4)}
   for(const m of P.mis.active){const t=missionTarget(m);if(!t||m.done)continue;const [x,y]=M(t.x,t.z);g.strokeStyle='#ffd23a';g.lineWidth=3;g.beginPath();g.arc(x,y,12,0,7);g.stroke()}
+  (P.marks||[]).forEach((mk,i)=>{const [x,y]=M(mk.x,mk.z);g.strokeStyle='#000';g.lineWidth=2;g.fillStyle=mk.c;g.fillRect(x-1,y-22,3,22);g.beginPath();g.moveTo(x+2,y-22);g.lineTo(x+16,y-16);g.lineTo(x+2,y-10);g.closePath();g.stroke();g.fill();g.font='bold 11px sans-serif';g.fillStyle='#fff';g.strokeText(String(i+1),x+8,y-16);g.fillText(String(i+1),x+8,y-16)});
   const [px,py]=M(P.pos.x,P.pos.z);g.save();g.translate(px,py);g.rotate(-P.yaw);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-11);g.lineTo(-7,7);g.lineTo(7,7);g.closePath();g.stroke();g.fill();g.restore();
   // масштабная линейка
   const bl=V.span>800?200:V.span>300?100:V.span>120?50:20;g.fillStyle='#fff';g.fillRect(12,H-18,bl*sc,4);g.font='bold 12px sans-serif';g.textAlign='left';g.fillText(bl+' бл.',12,H-28)}
@@ -227,11 +246,17 @@ function setupBigMap(cv){const r=cv.getBoundingClientRect();const d=Math.min(2,w
   const clampV=()=>{MAPV.span=Math.max(60,Math.min(1800,MAPV.span));MAPV.cx=Math.max(-900,Math.min(900,MAPV.cx));MAPV.cz=Math.max(-900,Math.min(900,MAPV.cz))};
   const zoomAt=(k,sx,sy)=>{const sc=Math.min(cv.width,cv.height)/MAPV.span;const wx=MAPV.cx+(sx-cv.width/2)/sc,wz=MAPV.cz+(sy-cv.height/2)/sc;MAPV.span*=k;clampV();const s2=Math.min(cv.width,cv.height)/MAPV.span;MAPV.cx=wx-(sx-cv.width/2)/s2;MAPV.cz=wz-(sy-cv.height/2)/s2;clampV();drawBigMap(cv);mapRefine(cv)};
   const pts={};let pinch=null;const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
-  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}pts[e.pointerId]=pos(e);const ids=Object.keys(pts);if(ids.length===2){const [a,b]=ids.map(i=>pts[i]);pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),span:MAPV.span}}};
-  cv.onpointermove=e=>{if(!pts[e.pointerId])return;const p=pos(e),o=pts[e.pointerId];pts[e.pointerId]=p;const ids=Object.keys(pts);
+  let tap=null;
+  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}pts[e.pointerId]=pos(e);tap=Object.keys(pts).length===1?{p:pos(e),t:performance.now()}:null;const ids=Object.keys(pts);if(ids.length===2){const [a,b]=ids.map(i=>pts[i]);pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),span:MAPV.span}}};
+  cv.onpointermove=e=>{if(!pts[e.pointerId])return;const p=pos(e),o=pts[e.pointerId];pts[e.pointerId]=p;if(tap&&Math.hypot(p[0]-tap.p[0],p[1]-tap.p[1])>10*(cv.width/cv.getBoundingClientRect().width))tap=null;const ids=Object.keys(pts);
     if(ids.length>=2&&pinch){const [a,b]=ids.slice(0,2).map(i=>pts[i]);const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const want=pinch.span*pinch.d/Math.max(10,d);zoomAt(want/MAPV.span,mx,my);return}
     const sc=Math.min(cv.width,cv.height)/MAPV.span;MAPV.cx-=(p[0]-o[0])/sc;MAPV.cz-=(p[1]-o[1])/sc;clampV();drawBigMap(cv);mapRefine(cv)};
-  const up=e=>{delete pts[e.pointerId];if(Object.keys(pts).length<2)pinch=null};cv.onpointerup=up;cv.onpointercancel=up;
+  const up=e=>{const was=pts[e.pointerId];delete pts[e.pointerId];if(Object.keys(pts).length<2)pinch=null;
+    if(tap&&was&&e.type==='pointerup'&&performance.now()-tap.t<450){const sc=Math.min(cv.width,cv.height)/MAPV.span;const wx=MAPV.cx+(tap.p[0]-cv.width/2)/sc,wz=MAPV.cz+(tap.p[1]-cv.height/2)/sc;P.marks=P.marks||[];
+      const hit=P.marks.findIndex(mk=>Math.hypot((mk.x-wx)*sc,(mk.z-wz)*sc)<28*(cv.width/cv.getBoundingClientRect().width));
+      if(hit>=0){P.marks.splice(hit,1);toast('Метка убрана','#aab4dd',1)}else{if(P.marks.length>=9)P.marks.shift();const used=new Set(P.marks.map(m=>m.c));const c=MARK_COL.find(x=>!used.has(x))||MARK_COL[0];P.marks.push({x:Math.round(wx),z:Math.round(wz),c});toast('Метка поставлена — смотрите на компас вверху','#8dff8a',1.5)}
+      SND.buy();drawBigMap(cv);saveGame()}tap=null};cv.onpointerup=up;cv.onpointercancel=up;
   cv.onwheel=e=>{e.preventDefault();const [x,y]=pos(e);zoomAt(e.deltaY>0?1.2:1/1.2,x,y)};
+  $('mzClr').onclick=()=>{P.marks=[];drawBigMap(cv);saveGame();toast('Все метки убраны','#aab4dd',1)};
   $('mzIn').onclick=()=>zoomAt(1/1.5,cv.width/2,cv.height/2);$('mzOut').onclick=()=>zoomAt(1.5,cv.width/2,cv.height/2);$('mzMe').onclick=()=>{MAPV.cx=P.pos.x;MAPV.cz=P.pos.z;clampV();drawBigMap(cv);mapRefine(cv)};
   drawBigMap(cv);mapRefine(cv)}

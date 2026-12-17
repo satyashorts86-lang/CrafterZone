@@ -105,7 +105,7 @@ function explode(pos,r,dmg,owner){SND.boom(pos.distanceTo(P.pos));shake(Math.max
   for(const v of VEHS){const d=v.pos.distanceTo(pos);if(d<r+2)hurtVehicle(v,dmg*.6*(1-d/(r+2)))}}
 let shakeK=0;function shake(k){shakeK=Math.min(1.2,shakeK+k)}
 // ---------- урон игроку ----------
-function hurtPlayer(d,kind){if(P.dead||GAME.godT>0)return;if(P.veh){const v=P.veh;hurtVehicle(v,d);d*=v.t==='armored'?.1:.35}
+function hurtPlayer(d,kind){if(P.dead||GAME.godT>0||GAME.state!=='play')return;if(P.veh){const v=P.veh;hurtVehicle(v,d);d*=v.t==='armored'?.1:.35}
   if(P.armor>0){const a=Math.min(P.armor,d*.6);P.armor-=a;d-=a}P.hp-=d;SND.hurt();hurtFlash(Math.min(1,d/30));if(SET.vib)try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   if(P.hp<=0){P.hp=0;die()}hudBars()}
 function die(){P.dead=true;GAME.state='dead';const lost=Math.floor(P.coins*.1);P.coins-=lost;if(P.veh)exitVehicle();
@@ -198,14 +198,15 @@ function updZombies(dt){const night=isNight(GAME.time),pp=P.veh?P.veh.pos:P.pos;
     if(z.T.leap&&chase&&dist<12&&dist>4&&z.onGround){z.leapT-=dt;if(z.leapT<=0){z.leapT=3;z.vel.y=9;z.vel.x=dx/dist*12;z.vel.z=dz/dist*12}}
     z.groanT-=dt;if(z.groanT<=0){z.groanT=5+Math.random()*10;if(dist<30)SND.groan(dist)}
     if(z.boss)bossAI(z,dt,dist,dx,dz,pp)}}
+function later(fn,ms){const go=()=>{if(GAME.state==='play')fn();else if(GAME.state!=='menu')setTimeout(go,200)};setTimeout(go,ms)}
 function bossAI(z,dt,dist,dx,dz,pp){const b=BOSSES[z.boss];if(z.charge>0)z.charge-=dt;z.abT-=dt;if(z.abT>0||dist>40)return;z.abT=2.5+Math.random()*2;
   const ab=b.ab[Math.random()*b.ab.length|0];const o=z.pos.clone().add(new V3(0,1.6*z.sc,0)),aim=new V3(pp.x-o.x,pp.y+1-o.y,pp.z-o.z).normalize();
   if(ab==='summon'){for(let i=0;i<3+(b.final?3:0);i++){const a=Math.random()*6.28;spawnZombie(pickType(Math.min(10,z.tier),isNight(GAME.time)),z.pos.x+Math.cos(a)*4,z.pos.y+1,z.pos.z+Math.sin(a)*4,{tier:6}).alerted=true}toast(b.n+' призывает подмогу!','#ff8a8a',1.5)}
-  else if(ab==='slam'){z.vel.y=10;setTimeout(()=>{if(z.dead)return;explodeRing(z.pos.clone(),6+z.sc,z.dmg*1.2)},700)}
+  else if(ab==='slam'){z.vel.y=10;later(()=>{if(z.dead)return;explodeRing(z.pos.clone(),6+z.sc,z.dmg*1.2)},700)}
   else if(ab==='charge'||ab==='leap'){z.charge=1.2;if(ab==='leap'&&dist<25){z.vel.y=12;z.vel.x=dx/dist*16;z.vel.z=dz/dist*16}}
-  else if(ab==='shoot'){for(let k=0;k<5;k++)setTimeout(()=>{if(z.dead)return;const d=aim.clone();d.x+=(Math.random()-.5)*.1;spawnProj({pos:o.clone(),vel:d.multiplyScalar(32),dmg:z.dmg*.4,owner:'z',kind:'bullet',life:2})},k*150)}
-  else if(ab==='rockets'){for(let k=0;k<3;k++)setTimeout(()=>{if(z.dead)return;const d=aim.clone();d.x+=(Math.random()-.5)*.25;d.z+=(Math.random()-.5)*.25;spawnProj({pos:o.clone().add(new V3(0,1,0)),vel:d.multiplyScalar(22),dmg:z.dmg*1.1,boom:3,owner:'z',kind:'rocket',life:4})},k*300)}
-  else if(ab==='laser'){for(let k=0;k<12;k++)setTimeout(()=>{if(z.dead)return;const d=new V3(pp.x-o.x,pp.y+1-o.y,pp.z-o.z).normalize();tracer(o.clone(),o.clone().addScaledVector(d,Math.min(40,dist+2)),0xff2a2a,.08);if(Math.random()<.5&&losClear(o,P.pos,1))hurtPlayer(z.dmg*.15,'laser')},k*80)}
+  else if(ab==='shoot'){for(let k=0;k<5;k++)later(()=>{if(z.dead)return;const d=aim.clone();d.x+=(Math.random()-.5)*.1;spawnProj({pos:o.clone(),vel:d.multiplyScalar(32),dmg:z.dmg*.4,owner:'z',kind:'bullet',life:2})},k*150)}
+  else if(ab==='rockets'){for(let k=0;k<3;k++)later(()=>{if(z.dead)return;const d=aim.clone();d.x+=(Math.random()-.5)*.25;d.z+=(Math.random()-.5)*.25;spawnProj({pos:o.clone().add(new V3(0,1,0)),vel:d.multiplyScalar(22),dmg:z.dmg*1.1,boom:3,owner:'z',kind:'rocket',life:4})},k*300)}
+  else if(ab==='laser'){for(let k=0;k<12;k++)later(()=>{if(z.dead)return;const d=new V3(pp.x-o.x,pp.y+1-o.y,pp.z-o.z).normalize();tracer(o.clone(),o.clone().addScaledVector(d,Math.min(40,dist+2)),0xff2a2a,.08);if(Math.random()<.5&&losClear(o,P.pos,1))hurtPlayer(z.dmg*.15,'laser')},k*80)}
   else if(ab==='fire'||ab==='ice'||ab==='poison'||ab==='throw'||ab==='grenade'){const kind=ab==='fire'?'boss':ab==='ice'?'ice':ab==='poison'?'poison':ab==='throw'?'rock':'grenade';
     for(let k=0;k<(ab==='throw'?1:3);k++){const d=aim.clone();d.x+=(Math.random()-.5)*.2;spawnProj({pos:o.clone(),vel:d.multiplyScalar(ab==='throw'?20:18).add(new V3(0,ab==='throw'||ab==='grenade'?5:0,0)),dmg:z.dmg*.7,boom:ab==='throw'||ab==='grenade'?3.5:2,grav:ab==='throw'||ab==='grenade'?14:0,owner:'z',kind,life:4})}}}
 function explodeRing(pos,r,dmg){SND.boom(pos.distanceTo(P.pos));shake(.5);for(let i=0;i<30;i++){const a=i/30*6.28;spawnPart(pos.clone().add(new V3(Math.cos(a)*1.5,.3,Math.sin(a)*1.5)),new V3(Math.cos(a)*r*1.5,2,Math.sin(a)*r*1.5),0x8a7a6a,.6,.35)}
@@ -287,12 +288,12 @@ function missionTarget(m){if(m.poi!=null)return POI[m.poi];if(m.t==='boss'){cons
 const SAVEKEY='crafterzone_save_v1';
 function saveGame(){try{const ed={};let n=0;for(const [k,m] of EDITS_BY_CHUNK){const a=[];for(const [kk,id] of m){a.push(kk+':'+id);n++}ed[k]=a;if(n>30000)break}
   const data={v:1,t:Date.now(),pos:[P.pos.x,P.pos.y,P.pos.z],yaw:P.yaw,hp:P.hp,armor:P.armor,coins:P.coins,xp:P.xp,level:P.level,inv:P.inv,items:P.items,owned:P.owned,cur:P.cur,upg:P.upg,kills:P.kills,bossKilled:P.bossKilled,mis:P.mis,bonusArmor:P.bonusArmor||0,stats:P.stats,
-    time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
+    marks:P.marks||[],time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
   localStorage.setItem(SAVEKEY,JSON.stringify(data));GAME.lastSave=Date.now()}catch(e){logErr('save '+e.message)}}
 function hasSave(){try{return !!localStorage.getItem(SAVEKEY)}catch(e){return false}}
 function loadGame(){const s=JSON.parse(localStorage.getItem(SAVEKEY));P.pos.set(...s.pos);P.yaw=s.yaw||0;P.hp=s.hp;P.armor=s.armor||0;P.coins=s.coins;P.xp=s.xp;P.level=s.level;P.inv=s.inv;P.items=s.items||[];P.owned=s.owned;P.cur=s.cur;P.upg=s.upg||{};P.kills=s.kills||0;
-  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
+  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};P.marks=s.marks||[];GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
   EDITS_BY_CHUNK.clear();for(const k in s.edits||{}){const m=new Map();for(const e of s.edits[k]){const i=e.lastIndexOf(':');m.set(e.slice(0,i),+e.slice(i+1))}EDITS_BY_CHUNK.set(k,m)}
   initVehicles((s.veh||[]).filter(v=>v.hp>0).map(v=>v))}
-function newGame(){P.pos.set(.5,SEA+5,4.5);P.yaw=Math.PI;P.pitch=0;P.hp=100;P.armor=0;P.coins=150;P.xp=0;P.level=1;P.inv={med:3,grenade:2};P.items=[];P.owned={};P.upg={};P.kills=0;P.bossKilled={};P.mis={idx:0,active:[],done:0};P.bonusArmor=0;P.visited={};P.stats={zk:0,chests:0,dist:0};
+function newGame(){P.pos.set(.5,SEA+5,4.5);P.yaw=Math.PI;P.pitch=0;P.hp=100;P.armor=0;P.coins=150;P.xp=0;P.level=1;P.inv={med:3,grenade:2};P.items=[];P.owned={};P.upg={};P.kills=0;P.bossKilled={};P.mis={idx:0,active:[],done:0};P.bonusArmor=0;P.visited={};P.marks=[];P.stats={zk:0,chests:0,dist:0};
   giveWeapon('glock',true);giveWeapon('sword',true);P.cur='glock';GAME.time=DAYLEN*.3;OPENED.clear();EDITS_BY_CHUNK.clear();initVehicles(null)}

@@ -43,9 +43,10 @@ body:not(.touch) #touchZone{pointer-events:none}
 .tb{display:flex;gap:6px;margin-left:auto;pointer-events:auto}
 .tb button{width:40px;height:40px;background:rgba(0,0,0,.5);border:2px solid #000;font:700 18px var(--px);display:grid;place-items:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.15)}
 .tb button:active{background:rgba(255,255,255,.2)}
-#mmWrap{position:absolute;right:calc(env(safe-area-inset-right,0px) + 248px);top:calc(env(safe-area-inset-top,0px) + 6px);text-align:center}
-#mm{width:96px;height:96px;border-radius:50%;border:3px solid #000;box-shadow:0 0 0 2px rgba(255,255,255,.25);display:block}
-#clock,#hTier{font:700 11px var(--px);text-shadow:0 1px 0 #000;margin-top:3px}
+#mmWrap{position:absolute;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 54px);text-align:center}
+#compass{flex:1;max-width:420px;min-width:120px;margin:0 auto;text-align:center}#cmp{width:100%;height:30px;display:block;background:linear-gradient(90deg,transparent,rgba(0,0,0,.45) 15%,rgba(0,0,0,.45) 85%,transparent)}
+#cmpInfo{font:700 10px var(--px);text-shadow:0 1px 0 #000;opacity:.9;white-space:nowrap;overflow:hidden}
+#mm{width:84px;height:84px;border-radius:50%;border:3px solid #000;box-shadow:0 0 0 2px rgba(255,255,255,.25);display:block}
 #mis{position:absolute;left:calc(env(safe-area-inset-left,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 74px);max-width:min(46vw,300px);font:600 12px var(--ui);text-shadow:0 1px 2px #000}
 #mis div{background:rgba(0,0,0,.38);border-left:3px solid var(--gold);padding:3px 6px;margin-bottom:3px}#mis div.ok{border-color:var(--g);color:#bfffb0}#mis span{color:var(--gold)}
 #boss{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 112px);transform:translateX(-50%);width:min(56vw,460px);display:none;text-align:center}#boss.on{display:block}
@@ -104,6 +105,7 @@ body:not(.touch) .tc{display:none!important}
 .stats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}.stats span{background:rgba(255,255,255,.06);border:2px solid #000;padding:4px 8px;font:700 12px var(--px)}
 #scrBody.full{width:100%;height:100%;max-width:none;padding:0;overflow:hidden}
 .mapwrap{position:absolute;inset:0}#bigMap{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:grab}
+.mlegend b{color:#ffd23a}
 .mz{position:absolute;right:10px;top:56px;display:flex;flex-direction:column;gap:8px}.mz button{width:46px;height:46px;background:rgba(20,24,32,.85);border:2px solid #000;font:700 24px var(--px);color:#fff}.mz button:active{background:#5fae3f}
 .mlegend{position:absolute;left:8px;right:70px;top:8px;font:600 11px var(--ui);color:#e8ecf2;text-shadow:0 1px 2px #000;pointer-events:none;text-align:left}
 .rows{text-align:left;margin-bottom:10px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.08);font:600 14px var(--ui)}
@@ -114,7 +116,6 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:#151a22;font:700 20px var(--px);padding:20px}
 @media (orientation:portrait){body.touch #rotate{display:flex}}
 @media (max-height:430px){#mis{font-size:11px;top:calc(env(safe-area-inset-top,0px) + 70px)}#mis div:nth-child(n+3){display:none}}
-@media (max-width:700px){#mmWrap{right:auto;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px)}}
 </style>
 </head>
 <body>
@@ -143,9 +144,10 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
       <div class="lvl"><b>УР <span id="hLvl">1</span></b><div class="xp"><div id="xpFill"></div></div></div>
     </div>
     <div class="coinbox"><span id="hCoins">0</span></div>
+    <div id="compass"><canvas id="cmp"></canvas><div id="cmpInfo"><span id="clock"></span> · <span id="hTier"></span></div></div>
     <div class="tb"><button id="tMis" title="Задания">!</button><button id="tInv" title="Инвентарь">⚔</button><button id="tShop" title="Магазин">$</button><button id="tMap" title="Карта">▦</button><button id="tPause" title="Пауза">II</button></div>
   </div>
-  <div id="mmWrap"><canvas id="mm" width="236" height="236"></canvas><div id="clock"></div><div id="hTier"></div></div>
+  <div id="mmWrap"><canvas id="mm" width="236" height="236"></canvas></div>
   <div id="mis"></div>
   <div id="boss"><div id="bossName"></div><div class="bar2"><i id="bossFill"></i></div></div>
   <div id="toasts"></div>
