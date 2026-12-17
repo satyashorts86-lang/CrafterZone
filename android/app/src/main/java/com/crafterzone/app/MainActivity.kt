@@ -21,6 +21,7 @@ import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private var fileCb: android.webkit.ValueCallback<Array<android.net.Uri>>? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +63,15 @@ class MainActivity : ComponentActivity() {
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
                 android.util.Log.i("CrafterZone", "${m.message()} @${m.lineNumber()}"); return true
             }
+            // выбор своих треков с телефона (кнопка «Добавить треки» в игре)
+            override fun onShowFileChooser(view: WebView, cb: android.webkit.ValueCallback<Array<android.net.Uri>>, params: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null); fileCb = cb
+                val i = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "audio/*"
+                    putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true)
+                }
+                return try { startActivityForResult(android.content.Intent.createChooser(i, "Выберите треки"), 77); true } catch (e: Exception) { fileCb = null; false }
+            }
         }
         web.settings.apply {
             javaScriptEnabled = true
@@ -100,5 +110,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState); web.saveState(outState)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 77) return
+        var res: Array<android.net.Uri>? = null
+        if (resultCode == RESULT_OK && data != null) {
+            val clip = data.clipData
+            res = if (clip != null) Array(clip.itemCount) { clip.getItemAt(it).uri } else data.data?.let { arrayOf(it) }
+        }
+        fileCb?.onReceiveValue(res); fileCb = null
     }
 }

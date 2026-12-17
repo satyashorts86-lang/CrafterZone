@@ -8,7 +8,7 @@ function init(){
   tpModel=playerModel();tpModel.visible=false;scene.add(tpModel);
   newGame();ensureMissions();
   addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
-  setupInput();setupEditor();applyLayout();menuOpen();requestAnimationFrame(loop)}
+  setupInput();setupEditor();applyLayout();musBtn();menuOpen();requestAnimationFrame(loop)}
 function resetWorld(){for(const [k,c] of chunks){if(c.group){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}}chunks.clear();
   for(const z of ZS)scene.remove(z.m);ZS.length=0;for(const c of COINS)scene.remove(c.m);COINS.length=0;for(const a of AMMOS)scene.remove(a.m);AMMOS.length=0;for(const p of PROJ)scene.remove(p.m);PROJ.length=0;GAME.boss=null;hideBossBar()}
 function startPlay(load){audioInit();resetWorld();if(load){try{loadGame()}catch(e){logErr('load '+e.message);newGame()}}else{newGame();P.mis={idx:0,active:[],done:0}}
@@ -122,7 +122,7 @@ function setupInput(){
     const u=e=>{b.classList.remove('dn');delete st[e.pointerId];upf&&upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)};
   bind('bFire',()=>{INP.fire=true},()=>{INP.fire=false},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
   bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});
-  bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});
+  bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
   for(const [id,scr] of [['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&GAME.state==='play'){pauseGame();saveGame()}});
@@ -131,15 +131,16 @@ function setupInput(){
 }
 const JOY={id:null,x:0,y:0,r:55,knob:null};
 function moveJoy(e){const dx=e.clientX-JOY.x,dy=e.clientY-JOY.y,r=JOY.r,l=Math.hypot(dx,dy),k=Math.min(1,l/r);const nx=l?dx/l*k:0,ny=l?dy/l*k:0;INP.mx=Math.abs(nx)<.12?0:nx;INP.my=Math.abs(ny)<.12?0:ny;INP.sprint=l>r*1.25&&ny<-.5;if(JOY.knob)JOY.knob.style.transform=`translate(${nx*r}px,${ny*r}px)`;$('joy').classList.toggle('run',INP.sprint)}
+function musBtn(){const b=$('bMus');if(!b)return;b.classList.toggle('off',!SET.music);$('musLbl').textContent=SET.music?'ВКЛ':'ВЫКЛ'}
 function joyEnd(){if(JOY.knob)JOY.knob.style.transform='';JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on')}
 // ---------- расстановка кнопок ----------
 // [привязка по X: r — от правого края, l — от левого, c — от центра; смещение; привязка по Y: b/t; смещение; размер]
-const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bJoyFix'];
+const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bMus','bJoyFix'];
 const PANELS=['hBars','hCoinBox','compass','hTools','mmWrap','mis','hWepBox'];
 const PANEL_DEF={hBars:['l',10,'t',8,1],hCoinBox:['l',10,'t',72,1],compass:['c',0,'t',4,1],hTools:['r',10,'t',8,1],mmWrap:['r',10,'t',56,1],mis:['l',10,'t',110,1],hWepBox:['r',14,'b',10,1]};
-const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bJoyFix:'Джойстик'};
+const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bMus:'Музыка',bJoyFix:'Джойстик'};
 const LAY_STD={bFire:['r',60,'b',102,96],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],
-  bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bJoyFix:['l',115,'b',110,130]};
+  bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bMus:['c',116,'b',32,48],bJoyFix:['l',115,'b',110,130]};
 function layPreset(n){const L=JSON.parse(JSON.stringify(Object.assign({},LAY_STD,PANEL_DEF)));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}for(const p of PANELS)L[p]=PANEL_DEF[p].slice();if(n==='left')L.hWepBox=['l',14,'b',10,1];if(n==='compact'||n==='big'){const f=n==='big'?1.12:.9;for(const p of PANELS)L[p][4]=f}
   if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
 function uiK(){return innerHeight<430?.86:1}

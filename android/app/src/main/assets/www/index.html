@@ -81,7 +81,7 @@ body:not(.touch) #touchZone{pointer-events:none}
 .joyhint{position:absolute;left:calc(env(safe-area-inset-left,0px) + 40px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:110px;height:110px;border-radius:50%;border:3px dashed rgba(255,255,255,.18)}
 .cb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(20,24,32,.55);border:3px solid rgba(255,255,255,.4);display:grid;place-items:center;font:700 13px var(--px);text-shadow:0 1px 0 #000;touch-action:none;line-height:1.05;text-align:center}
 .cb.dn{background:rgba(255,255,255,.3)}
-.cb b{display:block;font-size:1.3em}#bFire{background:rgba(200,40,40,.45);border-color:rgba(255,160,160,.7)}
+.cb b{display:block;font-size:1.3em}#bMus.off{opacity:.55}#bMus.off b{text-decoration:line-through}#bFire{background:rgba(200,40,40,.45);border-color:rgba(255,160,160,.7)}
 #bJoyFix{display:none!important;background:rgba(0,0,0,.18);border-color:rgba(255,255,255,.35)}#bJoyFix .jk{width:44%;height:44%;border-radius:50%;background:rgba(255,255,255,.45)}
 body.lefty .joyhint{left:auto;right:calc(env(safe-area-inset-right,0px) + 40px)}
 body.joyfix #bJoyFix{display:grid!important}body.joyfix .joyhint{display:none!important}body.joyfix.driving #bJoyFix{display:grid!important}
@@ -164,7 +164,7 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
   <div id="joy" class="tc"><div id="knob"></div></div>
   <div class="cb tc" id="bFire">ОГОНЬ</div><div class="cb tc" id="bAim">ПРИЦЕЛ</div><div class="cb tc" id="bJump">ПРЫЖОК</div><div class="cb tc" id="bReload">⟳</div>
   <div class="cb tc" id="bSwitch">⇄</div><div class="cb tc" id="bUse"><span id="useLbl">ДЕЙСТВ.</span></div><div class="cb tc" id="bCrouch">ПРИСЕСТЬ</div>
-  <div class="cb tc" id="bGren"><b>💣</b><span id="nGren">2</span></div><div class="cb tc" id="bMed"><b>✚</b><span id="nMed">2</span></div><div class="cb tc" id="bCam"><b>👁</b>ВИД</div>
+  <div class="cb tc" id="bGren"><b>💣</b><span id="nGren">2</span></div><div class="cb tc" id="bMed"><b>✚</b><span id="nMed">2</span></div><div class="cb tc" id="bCam"><b>👁</b>ВИД</div><div class="cb tc" id="bMus"><b>♪</b><span id="musLbl">ВКЛ</span></div>
   <div class="cb tc" id="bJoyFix"><div class="jk"></div></div>
   <div id="editBar"><div class="eb-t">Перетаскивайте пальцем кнопки, джойстик, здоровье, монеты, компас, мини-карту, задания и оружие. Выбранное можно увеличить или уменьшить.</div>
     <div class="eb-r"><button id="eSmall">−</button><span id="eSel">выберите кнопку</span><button id="eBig">+</button></div>
@@ -771,8 +771,32 @@ const SND={
 };
 // фоновая музыка: тревожный эмбиент
 let musT=0;function startMusic(){clearInterval(musT);let step=0;const ch=[[45,52,57],[43,50,55],[41,48,53],[40,47,52]];
-  musT=setInterval(()=>{if(!AC||!SET.music||!SET.sound||document.hidden||GAME.state!=='play')return;const c=ch[(step>>3)%4];const f=n=>440*Math.pow(2,(n-69)/12);
+  musT=setInterval(()=>{if(!AC||!SET.music||!SET.sound||document.hidden||GAME.state!=='play'||usingMyMusic())return;const c=ch[(step>>3)%4];const f=n=>440*Math.pow(2,(n-69)/12);
     if(step%8===0)for(const n of c)osc(f(n),4,'triangle',.05,0,0,MUSG);if(step%2===0)osc(f(c[step%3]+24),.4,'sine',.025,0,0,MUSG);step++},500)}
+
+// ======================= МОЯ МУЗЫКА: треки игрока с телефона =======================
+// Файлы выбирает сам игрок; они хранятся только на его устройстве (IndexedDB), в игру не встраиваются.
+const MUS={list:[],cur:-1,audio:null,db:null,ready:false};
+function musDB(){return new Promise((res,rej)=>{if(MUS.db)return res(MUS.db);const r=indexedDB.open('cz_music',1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'id'});r.onsuccess=()=>{MUS.db=r.result;res(MUS.db)};r.onerror=()=>rej(r.error)})}
+async function musLoad(){try{const db=await musDB();const all=await new Promise((res,rej)=>{const q=db.transaction('t').objectStore('t').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  MUS.list=all.sort((a,b)=>a.order-b.order).map(t=>({id:t.id,name:t.name}));MUS.ready=true}catch(e){logErr('music db '+e.message)}}
+async function musAdd(files){const db=await musDB();let n=0,ord=Date.now();for(const f of files){if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(f.name))continue;const id='t'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+    const name=f.name.replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' ');await new Promise((res,rej)=>{const tx=db.transaction('t','readwrite');tx.objectStore('t').put({id,name,blob:f,order:ord+n});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});n++}
+  await musLoad();return n}
+async function musDel(id){const db=await musDB();await new Promise(res=>{const tx=db.transaction('t','readwrite');tx.objectStore('t').delete(id);tx.oncomplete=res;tx.onerror=res});if(MUS.list[MUS.cur]&&MUS.list[MUS.cur].id===id)musStop();await musLoad()}
+async function musPlay(i){if(!MUS.list.length)return;MUS.cur=((i%MUS.list.length)+MUS.list.length)%MUS.list.length;const t=MUS.list[MUS.cur];try{const db=await musDB();
+  const rec=await new Promise((res,rej)=>{const q=db.transaction('t').objectStore('t').get(t.id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});if(!rec)return;
+  if(!MUS.audio){MUS.audio=new Audio();MUS.audio.addEventListener('ended',()=>musNext());MUS.audio.addEventListener('error',()=>{logErr('music play error');setTimeout(musNext,500)})}
+  if(MUS.url)URL.revokeObjectURL(MUS.url);MUS.url=URL.createObjectURL(rec.blob);MUS.audio.src=MUS.url;MUS.audio.volume=SET.musVol!=null?SET.musVol:.7;await MUS.audio.play().catch(()=>{});
+  if(GAME.state==='play')toast('♪ '+t.name,'#c8b5ff',2)}catch(e){logErr('music '+e.message)}}
+function musNext(){if(!MUS.list.length)return;musPlay(SET.shuffle&&MUS.list.length>2?MUS.cur+1+Math.floor(Math.random()*(MUS.list.length-1)):MUS.cur+1)}
+function musStop(){if(MUS.audio){MUS.audio.pause()}}
+const usingMyMusic=()=>MUS.list.length>0&&SET.myMusic!==false;
+// следим за состоянием игры: свои треки играют в игре и замолкают на паузе и в меню
+function musTick(){if(!MUS.ready)return;const want=usingMyMusic()&&SET.music&&SET.sound&&(GAME.state==='play'||GAME.state==='shopPause')&&!document.hidden;
+  if(want){if(!MUS.audio||MUS.cur<0||!MUS.audio.src)musPlay(SET.shuffle?Math.floor(Math.random()*MUS.list.length):0);else if(MUS.audio.paused)MUS.audio.play().catch(()=>{});MUS.audio&&(MUS.audio.volume=SET.musVol!=null?SET.musVol:.7)}
+  else if(MUS.audio&&!MUS.audio.paused)MUS.audio.pause()}
+setInterval(musTick,400);musLoad();
 
 // ======================= ИГРА: игрок, бой, зомби, боссы, транспорт, задания =======================
 const V3=THREE.Vector3;const _v=new V3(),_v2=new V3(),_v3=new V3();
@@ -1084,7 +1108,7 @@ function init(){
   tpModel=playerModel();tpModel.visible=false;scene.add(tpModel);
   newGame();ensureMissions();
   addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
-  setupInput();setupEditor();applyLayout();menuOpen();requestAnimationFrame(loop)}
+  setupInput();setupEditor();applyLayout();musBtn();menuOpen();requestAnimationFrame(loop)}
 function resetWorld(){for(const [k,c] of chunks){if(c.group){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}}chunks.clear();
   for(const z of ZS)scene.remove(z.m);ZS.length=0;for(const c of COINS)scene.remove(c.m);COINS.length=0;for(const a of AMMOS)scene.remove(a.m);AMMOS.length=0;for(const p of PROJ)scene.remove(p.m);PROJ.length=0;GAME.boss=null;hideBossBar()}
 function startPlay(load){audioInit();resetWorld();if(load){try{loadGame()}catch(e){logErr('load '+e.message);newGame()}}else{newGame();P.mis={idx:0,active:[],done:0}}
@@ -1198,7 +1222,7 @@ function setupInput(){
     const u=e=>{b.classList.remove('dn');delete st[e.pointerId];upf&&upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)};
   bind('bFire',()=>{INP.fire=true},()=>{INP.fire=false},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
   bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});
-  bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});
+  bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
   for(const [id,scr] of [['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&GAME.state==='play'){pauseGame();saveGame()}});
@@ -1207,15 +1231,16 @@ function setupInput(){
 }
 const JOY={id:null,x:0,y:0,r:55,knob:null};
 function moveJoy(e){const dx=e.clientX-JOY.x,dy=e.clientY-JOY.y,r=JOY.r,l=Math.hypot(dx,dy),k=Math.min(1,l/r);const nx=l?dx/l*k:0,ny=l?dy/l*k:0;INP.mx=Math.abs(nx)<.12?0:nx;INP.my=Math.abs(ny)<.12?0:ny;INP.sprint=l>r*1.25&&ny<-.5;if(JOY.knob)JOY.knob.style.transform=`translate(${nx*r}px,${ny*r}px)`;$('joy').classList.toggle('run',INP.sprint)}
+function musBtn(){const b=$('bMus');if(!b)return;b.classList.toggle('off',!SET.music);$('musLbl').textContent=SET.music?'ВКЛ':'ВЫКЛ'}
 function joyEnd(){if(JOY.knob)JOY.knob.style.transform='';JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on')}
 // ---------- расстановка кнопок ----------
 // [привязка по X: r — от правого края, l — от левого, c — от центра; смещение; привязка по Y: b/t; смещение; размер]
-const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bJoyFix'];
+const CTRL=['bFire','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bGren','bMed','bCam','bMus','bJoyFix'];
 const PANELS=['hBars','hCoinBox','compass','hTools','mmWrap','mis','hWepBox'];
 const PANEL_DEF={hBars:['l',10,'t',8,1],hCoinBox:['l',10,'t',72,1],compass:['c',0,'t',4,1],hTools:['r',10,'t',8,1],mmWrap:['r',10,'t',56,1],mis:['l',10,'t',110,1],hWepBox:['r',14,'b',10,1]};
-const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bJoyFix:'Джойстик'};
+const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bMus:'Музыка',bJoyFix:'Джойстик'};
 const LAY_STD={bFire:['r',60,'b',102,96],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],
-  bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bJoyFix:['l',115,'b',110,130]};
+  bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bMus:['c',116,'b',32,48],bJoyFix:['l',115,'b',110,130]};
 function layPreset(n){const L=JSON.parse(JSON.stringify(Object.assign({},LAY_STD,PANEL_DEF)));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}for(const p of PANELS)L[p]=PANEL_DEF[p].slice();if(n==='left')L.hWepBox=['l',14,'b',10,1];if(n==='compact'||n==='big'){const f=n==='big'?1.12:.9;for(const p of PANELS)L[p][4]=f}
   if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
 function uiK(){return innerHeight<430?.86:1}
@@ -1350,7 +1375,7 @@ function setupBigMap(cv){const r=cv.getBoundingClientRect();const d=Math.min(2,w
 // ======================= ЭКРАНЫ: меню, магазин, оружие, карта, задания, настройки =======================
 const errs=[];function logErr(m){errs.push(new Date().toLocaleTimeString('ru-RU')+' '+m);if(errs.length>60)errs.shift()}
 addEventListener('error',e=>logErr((e.message||'ошибка')+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>logErr('Promise: '+(e.reason&&e.reason.message||e.reason)));
-const VERSION='CrafterZone 1.5';
+const VERSION='CrafterZone 1.6';
 function menuOpen(){GAME.state='menu';$('hud').classList.remove('on');$('menu').classList.add('on');$('bCont').style.display=hasSave()?'':'none';hideScreens();
   if(hasSave()){try{const s=JSON.parse(localStorage.getItem(SAVEKEY));$('contInfo').textContent='Уровень '+s.level+' · '+(s.coins||0).toLocaleString('ru-RU')+' монет'}catch(e){}}}
 function hideScreens(){$('scr').classList.remove('on');$('scr').dataset.k=''}
@@ -1359,7 +1384,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function wStats(w){if(w.mel)return `Урон ${w.d} · ${w.rpm} уд/мин · ближний бой`;return `Урон ${w.d}${w.pel>1?'×'+w.pel:''} · ${w.rpm} выстр/мин · магазин ${w.mag} · запас ${w.res} · перезарядка ${w.rel}с`}
 function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==='play'&&k!=='dead'){GAME.state='shopPause';INP.fire=false;if(document.pointerLockElement)document.exitPointerLock()}
   GAME.fromPause=GAME.state==='pause'&&k!=='pause';s.dataset.k=k;s.classList.add('on');let h='';const close='<button class="x" id="xClose">✕</button>';
-  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ОРУЖИЕ И ИНВЕНТАРЬ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" id="pLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
+  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ОРУЖИЕ И ИНВЕНТАРЬ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pMus">МУЗЫКА: ${SET.music?'ВКЛ':'ВЫКЛ'}${usingMyMusic()&&MUS.cur>=0?' · '+esc(MUS.list[MUS.cur].name).slice(0,28):''}</button>${usingMyMusic()?'<button class="mb" id="pNext">СЛЕДУЮЩИЙ ТРЕК ⏭</button>':''}<button class="mb" data-s="music">МОЯ МУЗЫКА</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" id="pLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
   if(k==='shop'){const tab=o.tab||'pistol';const tabs=[...Object.keys(CATS).map(c=>[c,CATS[c]]),['armor','Броня'],['grenade','Гранаты'],['med','Аптечки'],['ammo','Боеприпасы'],['upg','Улучшения']];
     h=`${close}<h2>МАГАЗИН <span class="coins">● ${P.coins.toLocaleString('ru-RU')}</span></h2><div class="tabs">${tabs.map(([id,n])=>`<button data-tab="${id}" class="${id===tab?'on':''}">${n}</button>`).join('')}</div><div class="list">`;
     if(CATS[tab]){for(const w of W.filter(x=>x.cat===tab)){const own=!!P.owned[w.id];h+=`<div class="item" style="border-color:${RAR[w.r].c}"><div class="ic" style="background:${RAR[w.r].c}22;color:${RAR[w.r].c}">${{pistol:'🔫',rifle:'︻',sniper:'⌖',shotgun:'≡',mg:'☰',scifi:'⚡',melee:'⚔'}[w.cat]}</div><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${RAR[w.r].n} · ${wStats(w)}</small></div>
@@ -1380,8 +1405,14 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
     <div class="row"><span>Чувствительность обзора</span><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${SET.sens}"></div>
     <div class="row"><span>Поле зрения</span><input type="range" id="fov" min="60" max="95" step="1" value="${SET.fov}"></div>
     <div class="row"><span>Бесконечные патроны</span>${tg('infAmmo',SET.infAmmo)}</div><div class="row"><span>Звук</span>${tg('sound',SET.sound)}</div><div class="row"><span>Музыка</span>${tg('music',SET.music)}</div><div class="row"><span>Вид от третьего лица</span>${tg('tp',SET.tp)}</div><div class="row"><span>Вибрация</span>${tg('vib',SET.vib)}</div><div class="row"><span>Показывать FPS</span>${tg('fps',SET.fps)}</div></div>
-    <button class="mb" id="sLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" id="bBug">СООБЩИТЬ ОБ ОШИБКЕ</button><button class="mb r" id="bReset">УДАЛИТЬ СОХРАНЕНИЕ</button>
+    <button class="mb" data-s="music">МОЯ МУЗЫКА</button><button class="mb" id="sLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" id="bBug">СООБЩИТЬ ОБ ОШИБКЕ</button><button class="mb r" id="bReset">УДАЛИТЬ СОХРАНЕНИЕ</button>
     <p class="note">Управление на компьютере: WASD — ходьба, мышь — обзор, ЛКМ — огонь, ПКМ — прицел, Пробел — прыжок, Shift — бег, C — присесть, R — перезарядка, Q — смена оружия, E — действие, F — аптечка, G — граната, V — камера, M — карта, B — магазин, I — инвентарь, J — задания.</p>`}
+  if(k==='music'){const tg=(id,on)=>`<span class="tg ${on?'on':''}" data-t="${id}"></span>`;
+    h=`${close}<h2>МОЯ МУЗЫКА</h2><p class="note">Добавьте свои треки с телефона — они будут играть в игре вместо встроенной музыки. Файлы остаются только на вашем устройстве.</p>
+    <label class="mb g" style="cursor:pointer">ДОБАВИТЬ ТРЕКИ<input type="file" id="musFile" accept="audio/*,.mp3,.m4a,.ogg,.wav" multiple style="display:none"></label>
+    <div class="rows"><div class="row"><span>Музыка</span>${tg('music',SET.music)}</div><div class="row"><span>Играть мои треки</span>${tg('myMusic',SET.myMusic!==false)}</div><div class="row"><span>Перемешать</span>${tg('shuffle',!!SET.shuffle)}</div>
+    <div class="row"><span>Громкость музыки</span><input type="range" id="musVol" min="0" max="1" step="0.05" value="${SET.musVol!=null?SET.musVol:.7}"></div></div>
+    <div class="list">${MUS.list.length?MUS.list.map((t,i)=>`<div class="item"><div class="ic">${i===MUS.cur?'▶':'♪'}</div><div class="nm"><b>${esc(t.name)}</b></div><button class="buy s" data-mp="${i}">▶</button><button class="buy" style="background:#8a2a20" data-md="${t.id}">✕</button></div>`).join(''):'<div class="note">Треков пока нет — нажмите «Добавить треки».</div>'}</div>`}
   if(k==='reset')h=`<h2>УДАЛИТЬ СОХРАНЕНИЕ?</h2><p class="note">Прогресс, монеты и оружие будут удалены. Это нельзя отменить.</p><button class="mb r" id="bResetYes">УДАЛИТЬ</button><button class="mb" data-s="settings">ОТМЕНА</button>`;
   if(k==='bug'){const rep=[VERSION,new Date().toLocaleString('ru-RU'),navigator.userAgent,'Экран '+innerWidth+'×'+innerHeight+' @'+(window.devicePixelRatio||1),'FPS '+fps+' · качество '+SET.quality,'Позиция '+P.pos.toArray().map(v=>v.toFixed(1)).join(', ')+' · уровень '+P.level+' · монет '+P.coins,'Зомби '+ZS.length+' · чанков '+chunks.size+' · состояние '+GAME.state,'Ошибки:',...(errs.length?errs:['нет'])].join('\n');
     h=`${close}<h2>ОТЧЁТ ОБ ОШИБКЕ</h2><p class="note">Опишите, что случилось, скопируйте отчёт и отправьте его Claude — он всё исправит.</p><textarea id="rep">Что случилось: \n\n${esc(rep)}</textarea><button class="mb g" id="bCopy">СКОПИРОВАТЬ ОТЧЁТ</button>`}
@@ -1390,7 +1421,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   if(k==='victory')h=`<h2 class="gold">ПОБЕДА!</h2><p class="note" style="font-size:15px">Зомби-Титан повержен! Мир всё ещё полон зомби — продолжайте исследовать, прокачиваться и выполнять задания.</p><button class="mb g" id="xClose">ПРОДОЛЖИТЬ</button>`;
   $('scrBody').innerHTML=h;
   const on=(id,f)=>{const e=$('scrBody').querySelector('#'+id);if(e)e.onclick=()=>{audioInit();f()}};
-  on('xClose',closeScreen);on('pLay',()=>{GAME.state='pause';editLayout()});on('sLay',()=>{if(GAME.state==='shopPause'||GAME.state==='play'){GAME.state='pause'}editLayout()});on('pInf',()=>{SET.infAmmo=!SET.infAmmo;saveSet();hudAmmo();showScreen('pause')});on('pRes',resumeGame);on('pMenu',()=>{saveGame();resetWorld();menuOpen()});on('bRespawn',respawn);on('bBug',()=>showScreen('bug'));on('bReset',()=>showScreen('reset'));
+  on('xClose',closeScreen);on('pMus',()=>{SET.music=!SET.music;saveSet();musBtn();showScreen('pause')});on('pNext',()=>{musNext();setTimeout(()=>showScreen('pause'),300)});on('pLay',()=>{GAME.state='pause';editLayout()});on('sLay',()=>{if(GAME.state==='shopPause'||GAME.state==='play'){GAME.state='pause'}editLayout()});on('pInf',()=>{SET.infAmmo=!SET.infAmmo;saveSet();hudAmmo();showScreen('pause')});on('pRes',resumeGame);on('pMenu',()=>{saveGame();resetWorld();menuOpen()});on('bRespawn',respawn);on('bBug',()=>showScreen('bug'));on('bReset',()=>showScreen('reset'));
   on('bResetYes',()=>{localStorage.removeItem(SAVEKEY);toast('Сохранение удалено');resetWorld();hideScreens();menuOpen()});
   on('bCopy',()=>{const t=$('rep').value;const done=()=>toast('Отчёт скопирован — отправьте его Claude','#8dff8a',2.5);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{fbCopy(t);done()});else{fbCopy(t);done()}});
   b.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>showScreen(e.dataset.s));
@@ -1399,7 +1430,11 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   b.querySelectorAll('[data-eq]').forEach(e=>e.onclick=()=>{equip(e.dataset.eq);SND.buy();showScreen(k,{tab:WBY[e.dataset.eq].cat})});
   b.querySelectorAll('[data-up]').forEach(e=>e.onclick=()=>{const kk=e.dataset.up,l=P.upg[kk]||0,pr=upgPrice(kk,l);if(P.coins<pr)return;P.coins-=pr;P.upg[kk]=l+1;if(kk==='hp')P.hp+=20;if(kk==='armor')P.armor+=20;SND.buy();saveGame();hudAll();showScreen('shop',{tab:'upg'})});
   b.querySelectorAll('[data-bi]').forEach(e=>e.onclick=()=>{const [cat,id]=e.dataset.bi.split(':');const it=ITEMS[cat].find(x=>x.id===id);if(P.coins<it.$)return;P.coins-=it.$;it.fn(P);if(it.once){P.boughtOnce=P.boughtOnce||{};P.boughtOnce[it.id]=1}SND.buy();toast('Куплено: '+it.n);hudAll();saveGame();showScreen('shop',{tab:cat})});
-  b.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const t=e.dataset.t;SET[t]=!SET[t];e.classList.toggle('on',SET[t]);saveSet();if(t==='fps')$('fps').style.display=SET.fps?'':'none';if(t==='infAmmo'){hudAmmo();toast(SET.infAmmo?'Бесконечные патроны включены':'Бесконечные патроны выключены','#8dff8a',1.5)}audioInit()});
+  const mf=b.querySelector('#musFile');if(mf)mf.onchange=async()=>{const n=await musAdd([...mf.files]);toast(n?'Добавлено треков: '+n:'Не удалось добавить — выберите аудиофайлы','#c8b5ff',2);showScreen('music')};
+  b.querySelectorAll('[data-mp]').forEach(e=>e.onclick=()=>{SET.music=true;SET.myMusic=true;saveSet();musBtn();musPlay(+e.dataset.mp);setTimeout(()=>showScreen('music'),300)});
+  b.querySelectorAll('[data-md]').forEach(e=>e.onclick=async()=>{await musDel(e.dataset.md);showScreen('music')});
+  const mv=b.querySelector('#musVol');if(mv)mv.oninput=()=>{SET.musVol=+mv.value;saveSet();if(MUS.audio)MUS.audio.volume=SET.musVol};
+  b.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const t=e.dataset.t;SET[t]=t==='myMusic'?!(SET.myMusic!==false):!SET[t];musBtn();e.classList.toggle('on',SET[t]);saveSet();if(t==='fps')$('fps').style.display=SET.fps?'':'none';if(t==='infAmmo'){hudAmmo();toast(SET.infAmmo?'Бесконечные патроны включены':'Бесконечные патроны выключены','#8dff8a',1.5)}audioInit()});
   b.querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{SET.quality=+e.dataset.q;saveSet();applyQuality();showScreen('settings')});
   const sens=b.querySelector('#sens');if(sens)sens.oninput=()=>{SET.sens=+sens.value;saveSet()};const fov=b.querySelector('#fov');if(fov)fov.oninput=()=>{SET.fov=+fov.value;camera.fov=SET.fov;camera.updateProjectionMatrix();saveSet()};
   $('scrBody').classList.toggle('full',k==='map');if(k==='map')requestAnimationFrame(()=>setupBigMap($('bigMap')));if(k==='shop'||k==='inv')hudAll()}

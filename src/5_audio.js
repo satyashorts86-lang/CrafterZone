@@ -33,5 +33,5 @@ const SND={
 };
 // фоновая музыка: тревожный эмбиент
 let musT=0;function startMusic(){clearInterval(musT);let step=0;const ch=[[45,52,57],[43,50,55],[41,48,53],[40,47,52]];
-  musT=setInterval(()=>{if(!AC||!SET.music||!SET.sound||document.hidden||GAME.state!=='play')return;const c=ch[(step>>3)%4];const f=n=>440*Math.pow(2,(n-69)/12);
+  musT=setInterval(()=>{if(!AC||!SET.music||!SET.sound||document.hidden||GAME.state!=='play'||usingMyMusic())return;const c=ch[(step>>3)%4];const f=n=>440*Math.pow(2,(n-69)/12);
     if(step%8===0)for(const n of c)osc(f(n),4,'triangle',.05,0,0,MUSG);if(step%2===0)osc(f(c[step%3]+24),.4,'sine',.025,0,0,MUSG);step++},500)}
