@@ -63,6 +63,7 @@ const BOSSES={
  commander:{n:'Командир зомби',hp:9000,spd:2.6,dmg:32,sc:2.4,col:[0x6a9a52,0x2f3a24,0x1f2618],helmet:1,ab:['shoot','summon','grenade'],coin:2000,wep:'m4a1',item:'Жетон командира'},
  queen:{n:'Королева мутантов',hp:12000,spd:3,dmg:38,sc:2.8,col:[0xc04aa8,0x6a1a5a,0x3a0a2a],crown:1,ab:['poison','summon','leap'],coin:2500,wep:'tesla',item:'Корона королевы'},
  ancient:{n:'Древний подземный монстр',hp:16000,spd:2,dmg:50,sc:3.6,col:[0x5a4a3a,0x3a2e22,0x2a2018],spider:1,ab:['slam','summon','poison'],coin:3000,wep:'plasma',item:'Древний клык'},
+ lanky:{n:'Долговязый',hp:60000,spd:2.9,dmg:55,sc:4.6,col:[0x5a3a32,0x3a241e,0x7a5446],lanky:1,ab:['scream','slam','leap','summon','charge'],coin:8000,wep:'hmg',item:'Череп Долговязого'},
  titan:{n:'Зомби-Титан',hp:40000,spd:2.6,dmg:70,sc:6,col:[0x3d6a32,0x2a1a3a,0x1a1022],crown:1,glow:0xff2a5a,ab:['slam','rockets','summon','charge','fire'],coin:10000,wep:'annihilator',item:'Сердце Титана',final:1},
 };
 // транспорт: скорость, прочность, размеры, цвет

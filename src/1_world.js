@@ -124,6 +124,10 @@ function layoutWorld(){
   for(let bx=CITY.x0+6;bx<CITY.x1-20;bx+=26)for(let bz=CITY.z0+6;bz<CITY.z1-20;bz+=26){bi++;
     const r=hash2(bx,bz,99),w=12+(r*6|0),d=12+(hash2(bz,bx,98)*6|0);
     if(bx===CITY.x0+6+26*3&&bz===CITY.z0+6+26*3){building(bx,bz,20,18,4,{wall:B.WHITE,kind:'hospital',name:'Больница',cross:true,base:CITY.h,tier:2,door2:true});addPOI('hospital','Больница',bx+10,bz+9,{r:16});LAIRS.queen={x:bx+10,y:CITY.h+1,z:bz+9};continue}
+    if(bx===CITY.x0+6+26*4&&bz===CITY.z0+6+26*3){addPOI('lair','Арена Долговязого',bx+10,bz+10,{r:14});LAIRS.lanky={x:bx+10,y:CITY.h+1,z:bz+10};
+      struct(bx-2,CITY.h,bz-2,bx+22,CITY.h+7,bz+22,(set)=>{for(let x=bx-2;x<=bx+22;x++)for(let z=bz-2;z<=bz+22;z++)set(x,CITY.h,z,hash2(x,z,5)<.25?B.GRAVEL||B.COBBLE:B.COBBLE);
+        for(const [px,pz,h] of [[bx,bz,6],[bx+20,bz,4],[bx,bz+20,5],[bx+20,bz+20,7],[bx+10,bz-1,3],[bx-1,bz+10,2]])for(let y=1;y<=h;y++)set(px,CITY.h+y,pz,y===h&&h>5?B.LAMP:B.STONE);
+        for(let i=0;i<14;i++){const rx=bx+1+(hash2(i,bz,7)*19|0),rz=bz+1+(hash2(bx,i,8)*19|0);if(Math.hypot(rx-bx-10,rz-bz-10)>5)set(rx,CITY.h+1,rz,B.COBBLE)}},{kind:'arena'});continue}
     if(bx===CITY.x0+6&&bz===CITY.z0+6+26*2){building(bx,bz,18,14,1,{wall:B.CONCRETE,glassWall:true,kind:'shop',name:'Супермаркет',base:CITY.h,tier:1,fh:5,door2:true});addPOI('shop','Супермаркет',bx+9,bz+7,{r:12});continue}
     if(bx===CITY.x0+6+26*2&&bz===CITY.z0+6+26){addPOI('plaza','Центральная площадь',bx+10,bz+10,{r:12});LAIRS.king={x:bx+10,y:CITY.h+1,z:bz+10};
       struct(bx,CITY.h,bz,bx+20,CITY.h+6,bz+20,(set)=>{for(let x=bx;x<=bx+20;x++)for(let z=bz;z<=bz+20;z++)set(x,CITY.h,z,B.COBBLE);for(let y=1;y<=5;y++)set(bx+10,CITY.h+y,bz+10,y===5?B.LAMP:B.STONE)},{kind:'plaza'});continue}
@@ -215,6 +219,10 @@ function layoutWorld(){
   struct(-30,SEA+8,-790,30,SEA+16,-730,(set)=>{const by=SEA+8;for(let x=-30;x<=30;x++)for(let z=-790;z<=-730;z++){set(x,by,z,B.DARK);const e=Math.abs(x)===30||z===-790||z===-730;if(e&&!(Math.abs(x)<=3&&z===-730))for(let y=1;y<=7;y++)set(x,by+y,z,(y+x)%3===0?B.LAVA:B.BUNKER)}
     for(const [a,b] of [[-20,-780],[20,-780],[-20,-740],[20,-740]])for(let y=1;y<=12;y++)set(a,by+y,b,y===12?B.LAMP:B.DARK)},{kind:'citadel'});
   hCache.clear();for(const k in LAIRS){const L=LAIRS[k];if(!L.y)L.y=heightAt(L.x,L.z)+1}
+  // ящики снабжения по всей карте — видны на карте
+  {let n=0;for(let i=0;i<400&&n<56;i++){const a=hash2(i,7,31)*6.283,r=60+hash2(i,9,32)*700,x=Math.round(Math.cos(a)*r),z=Math.round(Math.sin(a)*r);
+    if(x>CITY.x0-6&&x<CITY.x1+6&&z>CITY.z0-6&&z<CITY.z1+6)continue;if(POI.some(p=>Math.hypot(p.x-x,p.z-z)<(p.r||20)+6))continue;if(STRUCTS.some(s=>x>=s.x0-2&&x<=s.x1+2&&z>=s.z0-2&&z<=s.z1+2))continue;
+    const h=heightAt(x,z);if(h<=SEA+1||h>WH-4)continue;chest(x,h+1,z,Math.min(4,1+(r/180|0)),'supply');n++}}
   // индекс построек по чанкам
   for(const s of STRUCTS){for(let cx=Math.floor(s.x0/CH);cx<=Math.floor(s.x1/CH);cx++)for(let cz=Math.floor(s.z0/CH);cz<=Math.floor(s.z1/CH);cz++){const k=cx+','+cz;(SIDX[k]||(SIDX[k]=[])).push(s)}}
   for(const c of CHESTS)CHEST_AT[c.id]=c;

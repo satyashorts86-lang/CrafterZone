@@ -204,6 +204,8 @@ function later(fn,ms){const go=()=>{if(GAME.state==='play')fn();else if(GAME.sta
 function bossAI(z,dt,dist,dx,dz,pp){const b=BOSSES[z.boss];if(z.charge>0)z.charge-=dt;z.abT-=dt;if(z.abT>0||dist>40)return;z.abT=2.5+Math.random()*2;
   const ab=b.ab[Math.random()*b.ab.length|0];const o=z.pos.clone().add(new V3(0,1.6*z.sc,0)),aim=new V3(pp.x-o.x,pp.y+1-o.y,pp.z-o.z).normalize();
   if(ab==='summon'){for(let i=0;i<3+(b.final?3:0);i++){const a=Math.random()*6.28;spawnZombie(pickType(Math.min(10,z.tier),isNight(GAME.time)),z.pos.x+Math.cos(a)*4,z.pos.y+1,z.pos.z+Math.sin(a)*4,{tier:6}).alerted=true}toast(b.n+' призывает подмогу!','#ff8a8a',1.5)}
+  else if(ab==='scream'){toast(b.n+' кричит!','#ff8a5a',1.2);SND.boss();shake(.7);for(let k=0;k<3;k++)later(()=>{if(z.dead)return;for(let i=0;i<36;i++){const a2=i/36*6.28;spawnPart(o.clone(),new V3(Math.cos(a2)*18,(Math.random()-.5)*3,Math.sin(a2)*18),k%2?0xffffff:0xff5a3a,.8,.3)}},k*220);
+    later(()=>{if(z.dead)return;const d=Math.hypot(pp.x-z.pos.x,pp.z-z.pos.z);if(d<24&&losClear(o,P.pos,1)){hurtPlayer(z.dmg*(1-d/40),'scream');if(!P.veh){P.vel.x+=(pp.x-z.pos.x)/Math.max(1,d)*14;P.vel.z+=(pp.z-z.pos.z)/Math.max(1,d)*14;P.vel.y=Math.max(P.vel.y,5)}}},350)}
   else if(ab==='slam'){z.vel.y=10;later(()=>{if(z.dead)return;explodeRing(z.pos.clone(),6+z.sc,z.dmg*1.2)},700)}
   else if(ab==='charge'||ab==='leap'){z.charge=1.2;if(ab==='leap'&&dist<25){z.vel.y=12;z.vel.x=dx/dist*16;z.vel.z=dz/dist*16}}
   else if(ab==='shoot'){for(let k=0;k<5;k++)later(()=>{if(z.dead)return;const d=aim.clone();d.x+=(Math.random()-.5)*.1;spawnProj({pos:o.clone(),vel:d.multiplyScalar(32),dmg:z.dmg*.4,owner:'z',kind:'bullet',life:2})},k*150)}
@@ -253,6 +255,11 @@ function openChest(c){OPENED.add(c.id);setBlock(c.x,c.y,c.z,B.AIR);SND.chest();P
   if(Math.random()<.6){const ids=Object.keys(P.owned).filter(i=>!WBY[i].mel);if(ids.length){const id=ids[Math.random()*ids.length|0],w=WBY[id];P.owned[id].res=Math.min(w.res,P.owned[id].res+magOf(w)*2);loot.push('патроны')}}
   if(Math.random()<.3+tier*.15||c.tag==='lab'&&tier>=4){const maxR=Math.min(5,tier+1+(c.tag==='lab'&&tier>=4?2:0));const pool=W.filter(w=>w.r<=maxR&&w.r>=Math.max(0,maxR-2)&&!P.owned[w.id]);
     let w=pool[Math.random()*pool.length|0];if(c.tag==='lab'&&tier>=4){const leg=W.filter(x=>x.r>=4&&!P.owned[x.id]);if(leg.length)w=leg[Math.random()*leg.length|0];missionEvent('legend')}
+    if(w){giveWeapon(w.id,true);loot.push(w.n+' ('+RAR[w.r].n.toLowerCase()+')')}}
+  if(c.tag==='supply'){const g=1+(Math.random()*3|0);P.inv.grenade+=g;loot.push(g+' гранат'+(g===1?'а':'ы'));
+    let ammo=0;for(const id in P.owned){const w=WBY[id];if(w.mel)continue;P.owned[id].res=Math.min(w.res*2,P.owned[id].res+magOf(w)*3);ammo++}if(ammo)loot.push('патроны ко всему оружию');
+    const legCh=.06+tier*.025;let w=null;if(Math.random()<legCh){const leg=W.filter(x=>x.r>=4&&!P.owned[x.id]);if(leg.length){w=leg[Math.random()*leg.length|0];toast('★ ЛЕГЕНДАРНОЕ ОРУЖИЕ: '+w.n+'!','#ffb02e',3.5);SND.level()}}
+    if(!w&&Math.random()<.55){const maxR=Math.min(3,tier);const pool=W.filter(x=>x.r<=maxR&&!x.mel&&!P.owned[x.id]);if(pool.length)w=pool[Math.random()*pool.length|0]}
     if(w){giveWeapon(w.id,true);loot.push(w.n+' ('+RAR[w.r].n.toLowerCase()+')')}}
   if(Math.random()<.25){P.armor=Math.min(P.maxArmor,P.armor+30);loot.push('+30 брони')}
   toast('Сундук: '+loot.join(', '),'#ffd23a',3);addXP(15+tier*10);missionEvent('chest',c);hudAll()}

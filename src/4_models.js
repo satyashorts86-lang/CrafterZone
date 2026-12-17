@@ -34,12 +34,35 @@ function spiderModel(o){const g=new THREE.Group(),s=o.sc||1;const body=box(.9*s,
   const legs=[];for(let i=0;i<8;i++){const side=i<4?-1:1,k=i%4;const piv=new THREE.Group();piv.position.set(side*.45*s,.6*s,(-.4+k*.27)*s);const l=box(.9*s,.08*s,.08*s,o.col[2],side*.45*s,-.2*s,0);l.rotation.z=side*.5;piv.add(l);g.add(piv);legs.push(piv)}
   g.userData={legs,head,body,s,spider:1};return g}
 function zombieModel(type,o){const t=Object.assign({},ZT[type]||{},o||{});if(t.spider)return spiderModel(t);return humanoid(Object.assign({zombie:1,armorPlates:t.armor},t))}
-function bossModel(id){const b=BOSSES[id];const m=b.spider?spiderModel(b):humanoid(Object.assign({zombie:1},b));return m}
+// Долговязый: тощий великан-скелет с длинными руками-когтями и черепом с горящими глазами
+function lankyModel(o){const g=new THREE.Group(),s=o.sc||1,c1=o.col[0],c2=o.col[1],c3=o.col[2];
+  const piv=(px,py,pz)=>{const p=new THREE.Group();p.position.set(px*s,py*s,pz*s);return p};
+  const lL=piv(-.1,.95,0),lR=piv(.1,.95,0);
+  for(const [L,sx] of [[lL,-1],[lR,1]]){L.add(box(.1*s,.46*s,.1*s,c1,0,-.23*s,0),box(.13*s,.08*s,.13*s,c3,0,-.47*s,0),box(.085*s,.44*s,.085*s,c1,0,-.71*s,.01*s),box(.14*s,.04*s,.26*s,c2,0,-.93*s,.07*s));for(let k=0;k<3;k++)L.add(box(.025*s,.025*s,.08*s,0xd8c8a8,(-.04+k*.04)*s,-.94*s,.22*s))}
+  const body=new THREE.Group();
+  body.add(box(.34*s,.13*s,.16*s,c2,0,1*s,0));
+  for(let i=0;i<4;i++)body.add(box(.07*s,.06*s,.07*s,c3,0,(1.1+i*.065)*s,-.04*s));
+  body.add(box(.38*s,.32*s,.22*s,c2,0,1.36*s,0));
+  for(let i=0;i<5;i++){body.add(box(.4*s,.035*s,.23*s,c3,0,(1.24+i*.055)*s,.005*s))}
+  body.add(box(.06*s,.3*s,.02*s,c1,0,1.36*s,.115*s));
+  body.add(box(.6*s,.08*s,.16*s,c1,0,1.52*s,0));
+  body.add(box(.06*s,.12*s,.06*s,c1,0,1.6*s,0));
+  const aL=piv(-.29,1.52,0),aR=piv(.29,1.52,0);
+  for(const A of [aL,aR]){A.add(box(.11*s,.07*s,.11*s,c3,0,-.02*s,0),box(.075*s,.58*s,.075*s,c1,0,-.32*s,0),box(.1*s,.07*s,.1*s,c3,0,-.63*s,0),box(.065*s,.55*s,.065*s,c1,0,-.92*s,0),box(.12*s,.1*s,.06*s,c2,0,-1.24*s,0));
+    for(let k=0;k<4;k++){const f=box(.022*s,.26*s,.022*s,0xcfc2a8,(-.045+k*.03)*s,-1.42*s,.01*s);f.rotation.x=.25;A.add(f)}}
+  const head=new THREE.Group();head.position.set(0,1.78*s,0);
+  head.add(box(.3*s,.26*s,.3*s,0xb8a88a,0,.03*s,0),box(.24*s,.08*s,.22*s,0x9a8a6c,0,-.13*s,.03*s));
+  for(const ex of [-.07,.07]){head.add(box(.09*s,.08*s,.02*s,0x120806,ex*s,.05*s,.15*s),box(.05*s,.045*s,.02*s,0xff3a1a,ex*s,.05*s,.158*s,{emissive:0xff2a00}))}
+  head.add(box(.05*s,.04*s,.02*s,0x120806,0,-.03*s,.151*s));
+  for(let k=0;k<6;k++)head.add(box(.025*s,.04*s,.02*s,0xe8dcc0,(-.075+k*.03)*s,-.11*s,.145*s));
+  head.add(box(.32*s,.04*s,.32*s,c2,0,.17*s,0));
+  g.add(lL,lR,body,aL,aR,head);
+  g.userData={lL,lR,aL,aR,head,body,s,lanky:1,zombieArms:false};return g}
+function bossModel(id){const b=BOSSES[id];if(b.lanky)return lankyModel(b);const m=b.spider?spiderModel(b):humanoid(Object.assign({zombie:1},b));return m}
 function animWalk(m,ph,amp){const u=m.userData;if(u.spider){u.legs.forEach((l,i)=>{l.rotation.y=Math.sin(ph*2+i)*.4*amp});return}
-  u.lL.rotation.x=Math.sin(ph)*.7*amp;u.lR.rotation.x=-Math.sin(ph)*.7*amp;if(u.zombieArms!==false){u.aL.rotation.x=-1.4+Math.sin(ph)*.15*amp;u.aR.rotation.x=-1.4-Math.sin(ph)*.15*amp}}
+  u.lL.rotation.x=Math.sin(ph)*.7*amp;u.lR.rotation.x=-Math.sin(ph)*.7*amp;if(u.lanky){u.aL.rotation.x=-Math.sin(ph)*.45*amp;u.aR.rotation.x=Math.sin(ph)*.45*amp;u.aL.rotation.z=-.08;u.aR.rotation.z=.08;return}if(u.zombieArms!==false){u.aL.rotation.x=-1.4+Math.sin(ph)*.15*amp;u.aR.rotation.x=-1.4-Math.sin(ph)*.15*amp}}
 // игрок (вид от третьего лица) — свой персонаж: синяя куртка, тёмные штаны
-function playerModel(){const m=humanoid({col:[0xe0b48a,0x2a6ad2,0x1f2a44]});m.userData.zombieArms=false;m.userData.aL.rotation.x=0;m.userData.aR.rotation.x=0;
-  m.add(box(.56,.14,.56,0x1f2a44,0,2.02,0));m.add(box(.4,.5,.18,0x3b4430,0,1.15,-.22));return m}
+function playerModel(){return skinnedPlayer()}
 
 // оружие в руках (вид от первого лица) — своя модель по типу и цвету
 function weaponModel(w){const g=new THREE.Group(),c=w.col,dk=0x1c1e22,acc=RAR[w.r].c;const ac=parseInt(acc.slice(1),16);
