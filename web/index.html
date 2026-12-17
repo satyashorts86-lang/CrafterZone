@@ -110,6 +110,8 @@ body:not(.touch) .tc{display:none!important}
 body:not(.building):not(.editing) #bPlace{display:none}#bBuild.act{border-color:#ffd23a;background:rgba(255,210,58,.35)}
 #mineRing{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;display:none;pointer-events:none;background:conic-gradient(#ffd23a var(--p,0deg),rgba(0,0,0,.35) 0);-webkit-mask:radial-gradient(circle,transparent 11px,#000 12px);mask:radial-gradient(circle,transparent 11px,#000 12px)}
 .fly{position:absolute;left:50%;top:44%;transform:translateX(-50%);font:700 15px var(--px);color:#ffd23a;text-shadow:0 2px 0 #000;pointer-events:none;animation:fly .9s ease-out forwards}@keyframes fly{to{transform:translate(-50%,-40px);opacity:0}}
+.tabs{display:flex;gap:6px;justify-content:center;margin:0 0 8px}.tab{font:700 13px var(--px);color:#fff;background:#2c323c;border:2px solid #000;padding:7px 14px;cursor:pointer}.tab.on{background:#3d7a2a;box-shadow:inset 0 0 0 1px #9ef07a}
+.gslots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.gslot{flex:1;min-width:150px;background:rgba(0,0,0,.3);border:2px dashed #556;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px}.gslot.on{border-style:solid;border-color:#ffd23a}.gs1{font:700 11px var(--px);color:#ffd23a}.gslot small{color:#b8c0cc}
 #scrBody h2{font:700 26px var(--px);margin:0 0 12px;color:#9ef07a;text-shadow:0 3px 0 #1a3a10;display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
 #scrBody h2.red{color:#ff6a5a;text-shadow:0 3px 0 #4a0a05}#scrBody h2.gold{color:var(--gold);text-shadow:0 3px 0 #5a3a00}
 #scrBody h3{font:700 17px var(--px);margin:14px 0 8px;color:#e7e2c8}
@@ -1067,7 +1069,7 @@ const saveSet=()=>{try{localStorage.setItem('cz_settings',JSON.stringify(SET))}c
 const P={pos:new V3(0,30,2),vel:new V3(),yaw:Math.PI,pitch:0,onGround:false,crouch:false,sprint:false,inWater:false,
   hp:100,armor:0,coins:0,xp:0,level:1,inv:{med:2,grenade:2},items:[],owned:{},cur:'glock',slots:[],upg:{},kills:0,bossKilled:{},
   mis:{idx:0,active:[],done:0},poison:0,burn:0,veh:null,visited:{},dead:false,maxArmor:100,stats:{zk:0,chests:0,dist:0}};
-const maxHp=()=>100+(P.upg.hp||0)*20+(P.level-1)*5;
+const maxHp=()=>100+(P.upg.hp||0)*20+(P.level-1)*5+gearStats().hp;
 const maxArmor=()=>100+(P.upg.armor||0)*20+(P.bonusArmor||0);
 Object.defineProperty(P,'maxArmor',{get:maxArmor,set(v){P.bonusArmor=(P.bonusArmor||0)+(v-maxArmor())}});
 const xpNeed=l=>Math.round(120*Math.pow(l,1.45));
@@ -1090,7 +1092,7 @@ const INP={mx:0,my:0,lx:0,ly:0,fire:false,aim:false,jump:false,sprint:false,crou
 // ---------- оружие ----------
 const WS={cd:0,reload:0,swing:0,recoil:0,spin:0,model:null,modelId:'',flash:null,aimK:0,firing:false,burstHeld:false};
 function curW(){return WBY[P.cur]}
-function dmgMul(){return 1+(P.upg.dmg||0)*.1}
+function dmgMul(){return (1+(P.upg.dmg||0)*.1)*(1+gearStats().dmg)}
 function fireInterval(w){return 60/(w.rpm*(1+(P.upg.rate||0)*.06))}
 function reloadTime(w){return w.rel*(1-(P.upg.reload||0)*.07)}
 function critRoll(){const ch=.08+(P.upg.crit||0)*.02;return Math.random()<ch?1.6+(P.upg.crit||0)*.15:1}
@@ -1167,7 +1169,7 @@ function explode(pos,r,dmg,owner){SND.boom(pos.distanceTo(P.pos));shake(Math.max
   for(const v of VEHS){const d=v.pos.distanceTo(pos);if(d<r+2)hurtVehicle(v,dmg*.6*(1-d/(r+2)))}}
 let shakeK=0;function shake(k){shakeK=Math.min(1.2,shakeK+k)}
 // ---------- урон игроку ----------
-function hurtPlayer(d,kind){if(P.dead||GAME.godT>0||GAME.state!=='play')return;if(P.veh){const v=P.veh;hurtVehicle(v,d);d*=v.t==='armored'?.1:.35}
+function hurtPlayer(d,kind){if(P.dead||GAME.godT>0||GAME.state!=='play')return;if(P.veh){const v=P.veh;hurtVehicle(v,d);d*=v.t==='armored'?.1:.35}d*=1-gearStats().def;
   if(P.armor>0){const a=Math.min(P.armor,d*.6);P.armor-=a;d-=a}P.hp-=d;SND.hurt();hurtFlash(Math.min(1,d/30));if(SET.vib)try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   if(P.hp<=0){P.hp=0;die()}hudBars()}
 function die(){P.dead=true;GAME.state='dead';const lost=Math.floor(P.coins*.1);P.coins-=lost;if(P.veh)exitVehicle();
@@ -1359,15 +1361,15 @@ function missionTarget(m){if(m.poi!=null)return POI[m.poi];if(m.t==='boss'){cons
 const SAVEKEY='crafterzone_save_v1';
 function saveGame(){try{const ed={};let n=0;for(const [k,m] of EDITS_BY_CHUNK){const a=[];for(const [kk,id] of m){a.push(kk+':'+id);n++}ed[k]=a;if(n>30000)break}
   const data={v:1,t:Date.now(),pos:[P.pos.x,P.pos.y,P.pos.z],yaw:P.yaw,hp:P.hp,armor:P.armor,coins:P.coins,xp:P.xp,level:P.level,inv:P.inv,items:P.items,owned:P.owned,cur:P.cur,upg:P.upg,kills:P.kills,bossKilled:P.bossKilled,mis:P.mis,bonusArmor:P.bonusArmor||0,stats:P.stats,
-    marks:P.marks||[],res:P.res||{},time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
+    marks:P.marks||[],res:P.res||{},gear:P.gear||{},picks:P.picks||{wood:1},time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
   localStorage.setItem(SAVEKEY,JSON.stringify(data));GAME.lastSave=Date.now()}catch(e){logErr('save '+e.message)}}
 function hasSave(){try{return !!localStorage.getItem(SAVEKEY)}catch(e){return false}}
 function loadGame(){const s=JSON.parse(localStorage.getItem(SAVEKEY));P.pos.set(...s.pos);P.yaw=s.yaw||0;P.hp=s.hp;P.armor=s.armor||0;P.coins=s.coins;P.xp=s.xp;P.level=s.level;P.inv=s.inv;P.items=s.items||[];P.owned=s.owned;P.cur=s.cur;P.upg=s.upg||{};P.kills=s.kills||0;
-  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};P.marks=s.marks||[];P.res=s.res||{};GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
+  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};P.marks=s.marks||[];P.res=s.res||{};P.gear=s.gear||{};P.picks=s.picks||{wood:1};GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
   EDITS_BY_CHUNK.clear();for(const k in s.edits||{}){const m=new Map();for(const e of s.edits[k]){const i=e.lastIndexOf(':');m.set(e.slice(0,i),+e.slice(i+1))}EDITS_BY_CHUNK.set(k,m)}
   initVehicles((s.veh||[]).filter(v=>v.hp>0).map(v=>v))}
 function newGame(){P.pos.set(.5,SEA+5,4.5);P.yaw=Math.PI;P.pitch=0;P.hp=100;P.armor=0;P.coins=150;P.xp=0;P.level=1;P.inv={med:3,grenade:2};P.items=[];P.owned={};P.upg={};P.kills=0;P.bossKilled={};P.mis={idx:0,active:[],done:0};P.bonusArmor=0;P.visited={};P.marks=[];P.stats={zk:0,chests:0,dist:0};
-  giveWeapon('glock',true);giveWeapon('sword',true);P.cur='glock';GAME.time=DAYLEN*.3;P.res={};OPENED.clear();EDITS_BY_CHUNK.clear();initVehicles(null)}
+  giveWeapon('glock',true);giveWeapon('sword',true);P.cur='glock';GAME.time=DAYLEN*.3;P.res={};P.gear={};P.picks={wood:1};OPENED.clear();EDITS_BY_CHUNK.clear();initVehicles(null)}
 
 // ======================= ДОБЫЧА РЕСУРСОВ И СТРОИТЕЛЬСТВО =======================
 // Режим стройки: огонь — копать блок в прицеле, «Поставить» — поставить выбранный блок.
@@ -1375,7 +1377,7 @@ const BUILD={on:false,sel:0,tgt:null,prog:0,key:'',hl:null,ghost:null};
 // что выпадает при добыче
 const DROP={[B.GRASS]:B.DIRT,[B.STONE]:B.COBBLE,[B.SNOW]:B.DIRT,[B.ORE]:B.ORE,[B.LEAVES]:B.LEAVES,[B.GLASS]:B.GLASS};
 const NO_MINE=new Set([B.BEDROCK,B.BUNKER,B.CHEST,B.WATER,B.LAVA,B.AIR]);
-function mineTime(b){const h=BT[b].hard||1;return b===B.LEAVES||b===B.GLASS?.25:.3+h*.32}
+function mineTime(b){const h=BT[b].hard||1;return (b===B.LEAVES||b===B.GLASS?.25:.3+h*.32)/(pickOf().spd*(1+gearStats().mine))}
 function resList(){P.res=P.res||{};return Object.keys(P.res).map(Number).filter(id=>P.res[id]>0).sort((a,b)=>a-b)}
 function buildInit(){if(BUILD.hl)return;const eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004,1.004,1.004));BUILD.hl=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0x111111}));BUILD.hl.visible=false;scene.add(BUILD.hl);
   BUILD.ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18,depthWrite:false}));BUILD.ghost.visible=false;scene.add(BUILD.ghost)}
@@ -1415,6 +1417,44 @@ const ICONS={};
 function hudBlocks(){const el=$('hBlocks');if(!el)return;const ids=resList();if(BUILD.sel>=ids.length)BUILD.sel=Math.max(0,ids.length-1);
   el.innerHTML=ids.length?ids.map((id,i)=>`<div class="blk ${i===BUILD.sel?'on':''}" data-bi="${i}" title="${BT[id].name}"><img src="${ICONS[id]||(ICONS[id]=tileIcon(id))}"><b>${P.res[id]}</b></div>`).join(''):'<div class="blkE">Накопайте блоки: включите ⛏ и держите огонь на блоке</div>';
   el.querySelectorAll('[data-bi]').forEach(b=>b.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;e.stopPropagation();e.preventDefault();BUILD.sel=+b.dataset.bi;hudBlocks();const ids2=resList();toast(BT[ids2[BUILD.sel]].name,'#ffd23a',.8)},true))}
+
+// ======================= СНАРЯЖЕНИЕ: кирки и трофеи боссов, влияющие на характеристики =======================
+// кирки: скорость копки; крафт из добытых блоков
+const PICKS=[
+  {id:'wood',n:'Деревянная кирка',spd:1,col:0x9a6a3a,cost:{}},
+  {id:'stone',n:'Каменная кирка',spd:1.7,col:0x8a8a8a,cost:{[B.COBBLE]:12,[B.PLANKS]:4}},
+  {id:'iron',n:'Железная кирка',spd:2.6,col:0xd0d6de,cost:{[B.ORE]:10,[B.COBBLE]:10,[B.PLANKS]:4}},
+  {id:'gold',n:'Боевая кирка',spd:3.8,col:0xffc83a,cost:{[B.ORE]:25,[B.METAL]:6,[B.CONCRETE]:10},dmg:.05}];
+// трофеи боссов: бонусы к статам
+const TROPHY={'Корона короля':{dmg:.10},'Сердце мутанта':{hp:30},'Бронеплита':{def:.15},'Ядро робота':{mine:.4,dmg:.04},'Вечный лёд':{spd:.08,def:.05},'Рог демона':{dmg:.15},
+  'Жетон командира':{dmg:.06,def:.06},'Корона королевы':{hp:20,spd:.06},'Древний клык':{dmg:.12,mine:.2},'Череп Долговязого':{def:.18,hp:15},'Сердце Титана':{dmg:.2,hp:40,def:.1}};
+const STAT_N={dmg:'Урон',hp:'Здоровье',def:'Защита',spd:'Скорость',mine:'Копка'};
+function gearInit(){P.gear=P.gear||{};P.picks=P.picks||{wood:1};if(!P.gear.pick)P.gear.pick='wood';P.gear.t=P.gear.t||[null,null]}
+function pickOf(){gearInit();return PICKS.find(p=>p.id===P.gear.pick)||PICKS[0]}
+function gearStats(){gearInit();const s={dmg:0,hp:0,def:0,spd:0,mine:0};for(const it of P.gear.t){const b=it&&TROPHY[it];if(b)for(const k in b)s[k]+=b[k]}const pk=pickOf();if(pk.dmg)s.dmg+=pk.dmg;s.def=Math.min(.6,s.def);return s}
+function fmtBonus(b){return Object.entries(b).map(([k,v])=>STAT_N[k]+' '+(k==='hp'?'+'+v:'+'+Math.round(v*100)+'%')).join(', ')}
+function canCraft(p){P.res=P.res||{};for(const id in p.cost)if((P.res[id]||0)<p.cost[id])return false;return true}
+function craftPick(id){const p=PICKS.find(x=>x.id===id);if(!p||P.picks[id]||!canCraft(p))return;for(const k in p.cost)P.res[k]-=p.cost[k];P.picks[id]=1;P.gear.pick=id;SND.buy();toast('Создано: '+p.n,'#8dff8a',1.8);hudBlocks();if(BUILD.on)setPickModel();saveGame()}
+// модель кирки в руках в режиме стройки
+function pickModel(p){const g=new THREE.Group();g.add(box(.05,.5,.05,0x6a4422,0,-.05,0));const h=new THREE.Group();h.position.set(0,.2,0);
+  h.add(box(.34,.07,.07,p.col,0,0,0),box(.08,.06,.06,p.col,-.2,-.03,0),box(.08,.06,.06,p.col,.2,-.03,0));g.add(h);return g}
+function setPickModel(){if(BUILD.pm){camera.remove(BUILD.pm);BUILD.pm=null}if(!BUILD.on)return;BUILD.pm=pickModel(pickOf());BUILD.pm.scale.setScalar(.7);BUILD.pm.position.set(.34,-.3,-.6);BUILD.pm.rotation.set(-.3,-1.2,-.35);camera.add(BUILD.pm)}
+function gearViewTick(dt){if(WS.model)WS.model.visible=!BUILD.on;if(BUILD.on&&!BUILD.pm)setPickModel();if(!BUILD.on&&BUILD.pm)setPickModel();
+  if(BUILD.pm){const sw=INP.fire&&BUILD.tgt?Math.sin(performance.now()/70)*.5:0;BUILD.pm.rotation.x=-.3+sw;BUILD.pm.position.y=-.3+Math.abs(sw)*.03}}
+// экран снаряжения (вкладка в инвентаре)
+function gearHTML(){gearInit();const s=gearStats(),pk=pickOf(),res=P.res||{};const nm=id=>BT[id].name;
+  const statLine=`<div class="stats"><span>⚔ Урон +${Math.round(s.dmg*100)}%</span><span>❤ Здоровье ${maxHp()}</span><span>🛡 Защита ${Math.round(s.def*100)}%</span><span>👟 Скорость +${Math.round(s.spd*100)}%</span><span>⛏ Копка ×${(pk.spd*(1+s.mine)).toFixed(1)}</span></div>`;
+  const slot=(i)=>{const it=P.gear.t[i];return `<div class="gslot ${it?'on':''}"><div class="gs1">ТРОФЕЙ ${i+1}</div>${it?`<b>🏆 ${esc(it)}</b><small>${fmtBonus(TROPHY[it]||{})}</small><button class="buy" style="background:#8a2a20" data-gun="${i}">СНЯТЬ</button>`:'<small>пусто — выберите трофей ниже</small>'}</div>`};
+  return `<h3>Снаряжение</h3>${statLine}<div class="gslots"><div class="gslot on"><div class="gs1">КИРКА</div><b>⛏ ${pk.n}</b><small>скорость копки ×${pk.spd}${pk.dmg?', урон +'+Math.round(pk.dmg*100)+'%':''}</small></div>${slot(0)}${slot(1)}</div>
+  <h3>Кирки</h3><div class="list">${PICKS.map(p=>{const have=P.picks[p.id];const cost=Object.entries(p.cost).map(([id,n])=>`<span style="color:${(res[id]||0)>=n?'#9ef07a':'#ff8a8a'}">${nm(+id)} ${(res[id]||0)}/${n}</span>`).join(' · ');
+    return `<div class="item"><div class="ic">⛏</div><div class="nm"><b>${p.n}</b><small>копка ×${p.spd}${p.dmg?' · урон +'+Math.round(p.dmg*100)+'%':''}${have?'':' · нужно: '+cost}</small></div>${P.gear.pick===p.id?'<span class="tag">В РУКАХ</span>':have?`<button class="buy s" data-gpk="${p.id}">ВЗЯТЬ</button>`:`<button class="buy ${canCraft(p)?'s':''}" ${canCraft(p)?'':'disabled style="opacity:.45"'} data-gcr="${p.id}">СОЗДАТЬ</button>`}</div>`}).join('')}</div>
+  <h3>Трофеи боссов</h3>${P.items.length?`<div class="list">${[...new Set(P.items)].map(it=>{const on=P.gear.t.includes(it);return `<div class="item"><div class="ic">🏆</div><div class="nm"><b>${esc(it)}</b><small>${fmtBonus(TROPHY[it]||{})||'без бонуса'}</small></div>${on?'<span class="tag">НАДЕТ</span>':`<button class="buy s" data-gt="${esc(it)}">НАДЕТЬ</button>`}</div>`}).join('')}</div>`:'<p class="note">Победите босса, чтобы получить трофей. Трофеи дают бонусы к урону, здоровью, защите, скорости и копке.</p>'}
+  <h3>Блоки</h3>${Object.keys(res).filter(id=>res[id]>0).length?`<div class="stats">${Object.keys(res).filter(id=>res[id]>0).map(id=>`<span>${nm(+id)}: ${res[id]}</span>`).join('')}</div>`:'<p class="note">Пока пусто — включите ⛏ и копайте блоки.</p>'}`}
+function gearBind(){const b=$('scrBody');const re=()=>showScreen('inv',{tab:'gear'});
+  b.querySelectorAll('[data-gpk]').forEach(e=>e.onclick=()=>{P.gear.pick=e.dataset.gpk;SND.buy();if(BUILD.on)setPickModel();re()});
+  b.querySelectorAll('[data-gcr]').forEach(e=>e.onclick=()=>{craftPick(e.dataset.gcr);re()});
+  b.querySelectorAll('[data-gt]').forEach(e=>e.onclick=()=>{const it=e.dataset.gt;let i=P.gear.t.indexOf(null);if(i<0)i=1;P.gear.t[i]=it;if(P.hp>maxHp())P.hp=maxHp();SND.buy();hudBars();re()});
+  b.querySelectorAll('[data-gun]').forEach(e=>e.onclick=()=>{P.gear.t[+e.dataset.gun]=null;if(P.hp>maxHp())P.hp=maxHp();hudBars();re()})}
 
 // ======================= ЗАПУСК, ЦИКЛ, КАМЕРА, УПРАВЛЕНИЕ, ИНТЕРФЕЙС =======================
 const $=id=>document.getElementById(id);
@@ -1458,7 +1498,7 @@ function frame(dt){
   const live=GAME.state==='play'?dt:0;updParts(live);updateCamera(live);updateSky(GAME.time,pp,live);renderer.render(scene,camera)}
 // ---------- игрок ----------
 function updatePlayer(dt){
-  const run=(INP.sprint||INP.runLock)&&!P.crouch&&INP.my<-.3;const sp=(P.crouch?2.2:run?(INP.runLock?8.6:7.2):4.6)*(1+(P.upg.speed||0)*.05)*(P.slow>0?.55:1)*(P.inWater?.55:1)*(WS.aimK>.5?.65:1);
+  const run=(INP.sprint||INP.runLock)&&!P.crouch&&INP.my<-.3;const sp=(P.crouch?2.2:run?(INP.runLock?8.6:7.2):4.6)*(1+(P.upg.speed||0)*.05)*(P.slow>0?.55:1)*(P.inWater?.55:1)*(1+gearStats().spd)*(WS.aimK>.5?.65:1);
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   let mx=(-INP.my)*fx+INP.mx*rx,mz=(-INP.my)*fz+INP.mx*rz;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   const acc=P.onGround?14:4;P.vel.x+=(mx*sp-P.vel.x)*Math.min(1,acc*dt);P.vel.z+=(mz*sp-P.vel.z)*Math.min(1,acc*dt);
@@ -1477,7 +1517,7 @@ function updatePlayer(dt){
   if(P.stepped>0)P.stepped-=dt}
 function updVehDrive(dt){P.pos.copy(P.veh.pos);}
 // ---------- оружие (кадр) ----------
-function updWeapon(dt){const w=curW();if(P.veh&&BUILD.hl){BUILD.hl.visible=false;BUILD.ghost.visible=false}if(!w||P.veh)return;buildTick(dt);WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
+function updWeapon(dt){const w=curW();if(P.veh&&BUILD.hl){BUILD.hl.visible=false;BUILD.ghost.visible=false}if(!w||P.veh)return;buildTick(dt);gearViewTick(dt);WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
   if(WS.reload>0){WS.reload-=dt;if(WS.reload<=0){const o=P.owned[P.cur],need=magOf(w)-o.ammo,take=SET.infAmmo?need:Math.min(need,o.res);o.ammo+=take;if(!SET.infAmmo)o.res-=take;hudAmmo()}}
   if(SET.autoReload!==false&&!w.mel&&WS.reload<=0&&GAME.state==='play'){const o=P.owned[P.cur];if(o){if(INP.fire)WS.idle=0;else WS.idle=(WS.idle||0)+dt;
     if(o.ammo<=0&&(o.res>0||SET.infAmmo)&&WS.cd<=0)startReload();if(SET.autoReloadIdle&&WS.idle>2.5&&o.ammo<magOf(w)&&(o.res>0||SET.infAmmo)){WS.idle=0;startReload()}}}
@@ -1487,7 +1527,7 @@ function updWeapon(dt){const w=curW();if(P.veh&&BUILD.hl){BUILD.hl.visible=false
   // анимация оружия
   if(WS.model){const m=WS.model,bob=Math.sin(stepT*2.85)*.012*(P.onGround?1:0),sw=WS.swing>0?Math.sin((1-WS.swing/.25)*Math.PI):0,rl=WS.reload>0?Math.sin(Math.min(1,WS.reload/reloadTime(w))*Math.PI):0;
     const aimX=w.cat==='sniper'&&WS.aimK>.8?.0:.28*(1-WS.aimK),aimY=-.26+WS.aimK*.12;m.position.set(aimX+bob*.5,aimY+bob-rl*.25,-.55+WS.recoil*.08);m.rotation.set(WS.recoil*.18+rl*.9-sw*1.2,sw*.6,sw*.3);
-    m.visible=!SET.tp&&!(w.scope&&WS.aimK>.85);if(w.spin&&INP.fire){m.children.forEach((c,i)=>{if(i>0&&i<7)c.rotation.z+=dt*30})}}
+    m.visible=!SET.tp&&!BUILD.on&&!(w.scope&&WS.aimK>.85);if(BUILD.pm)BUILD.pm.visible=!SET.tp;if(w.spin&&INP.fire){m.children.forEach((c,i)=>{if(i>0&&i<7)c.rotation.z+=dt*30})}}
   $('scope').classList.toggle('on',!!(w.scope&&WS.aimK>.85&&!SET.tp));
   const fov=SET.fov*(w.scope?1-WS.aimK*.68:1-WS.aimK*.18);if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}}
 // ---------- камера ----------
@@ -1745,7 +1785,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function wStats(w){if(w.mel)return `Урон ${w.d} · ${w.rpm} уд/мин · ближний бой`;return `Урон ${w.d}${w.pel>1?'×'+w.pel:''} · ${w.rpm} выстр/мин · магазин ${w.mag} · запас ${w.res} · перезарядка ${w.rel}с`}
 function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==='play'&&k!=='dead'){GAME.state='shopPause';INP.fire=false;if(document.pointerLockElement)document.exitPointerLock()}
   GAME.fromPause=GAME.state==='pause'&&k!=='pause';s.dataset.k=k;s.classList.add('on');let h='';const close='<button class="x" id="xClose">✕</button>';
-  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ОРУЖИЕ И ИНВЕНТАРЬ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pMus">МУЗЫКА: ${SET.music?'ВКЛ':'ВЫКЛ'}${usingMyMusic()&&MUS.cur>=0?' · '+esc(MUS.list[MUS.cur].name).slice(0,28):''}</button>${usingMyMusic()?'<button class="mb" id="pNext">СЛЕДУЮЩИЙ ТРЕК ⏭</button>':''}<button class="mb" data-s="music">МОЯ МУЗЫКА</button><button class="mb" data-s="zsnd">ЗВУКИ ЗОМБИ</button><button class="mb" data-s="wsnd">ЗВУКИ ОРУЖИЯ</button><button class="mb" id="pAR">АВТОПЕРЕЗАРЯДКА: ${SET.autoReload!==false?'ВКЛ':'ВЫКЛ'}</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" data-s="skin">СКИН ПЕРСОНАЖА</button><button class="mb" id="pLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
+  if(k==='pause')h=`<h2>ПАУЗА</h2><div class="col"><button class="mb g" id="pRes">ПРОДОЛЖИТЬ</button><button class="mb" data-s="shop">МАГАЗИН</button><button class="mb" data-s="inv">ИНВЕНТАРЬ И СНАРЯЖЕНИЕ</button><button class="mb" data-s="map">КАРТА</button><button class="mb" data-s="missions">ЗАДАНИЯ</button><button class="mb" id="pMus">МУЗЫКА: ${SET.music?'ВКЛ':'ВЫКЛ'}${usingMyMusic()&&MUS.cur>=0?' · '+esc(MUS.list[MUS.cur].name).slice(0,28):''}</button>${usingMyMusic()?'<button class="mb" id="pNext">СЛЕДУЮЩИЙ ТРЕК ⏭</button>':''}<button class="mb" data-s="music">МОЯ МУЗЫКА</button><button class="mb" data-s="zsnd">ЗВУКИ ЗОМБИ</button><button class="mb" data-s="wsnd">ЗВУКИ ОРУЖИЯ</button><button class="mb" id="pAR">АВТОПЕРЕЗАРЯДКА: ${SET.autoReload!==false?'ВКЛ':'ВЫКЛ'}</button><button class="mb" id="pInf">БЕСКОНЕЧНЫЕ ПАТРОНЫ: ${SET.infAmmo?'ВКЛ':'ВЫКЛ'}</button><button class="mb" data-s="skin">СКИН ПЕРСОНАЖА</button><button class="mb" id="pLay">РАССТАВИТЬ КНОПКИ</button><button class="mb" data-s="settings">НАСТРОЙКИ</button><button class="mb r" id="pMenu">СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button></div>`;
   if(k==='shop'){const tab=o.tab||'pistol';const tabs=[...Object.keys(CATS).map(c=>[c,CATS[c]]),['armor','Броня'],['grenade','Гранаты'],['med','Аптечки'],['ammo','Боеприпасы'],['upg','Улучшения']];
     h=`${close}<h2>МАГАЗИН <span class="coins">● ${P.coins.toLocaleString('ru-RU')}</span></h2><div class="tabs">${tabs.map(([id,n])=>`<button data-tab="${id}" class="${id===tab?'on':''}">${n}</button>`).join('')}</div><div class="list">`;
     if(CATS[tab]){for(const w of W.filter(x=>x.cat===tab)){const own=!!P.owned[w.id];h+=`<div class="item" style="border-color:${RAR[w.r].c}"><div class="ic" style="background:${RAR[w.r].c}22;color:${RAR[w.r].c}">${{pistol:'🔫',rifle:'︻',sniper:'⌖',shotgun:'≡',mg:'☰',scifi:'⚡',melee:'⚔'}[w.cat]}</div><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${RAR[w.r].n} · ${wStats(w)}</small></div>
@@ -1753,8 +1793,9 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
     else if(tab==='upg'){for(const kk in UPG){const l=P.upg[kk]||0,u=UPG[kk],pr=upgPrice(kk,l),mx=l>=u.max;h+=`<div class="item"><div class="ic">⬆</div><div class="nm"><b>${u.n} <span class="lv">${l}/${u.max}</span></b><small>${u.d}</small><div class="pips">${'<i class="f"></i>'.repeat(l)}${'<i></i>'.repeat(u.max-l)}</div></div>${mx?'<span class="tag">МАКС</span>':`<button class="buy" data-up="${kk}" ${P.coins<pr?'disabled':''}>● ${pr.toLocaleString('ru-RU')}</button>`}</div>`}}
     else for(const it of ITEMS[tab]){const bought=it.once&&(P.boughtOnce||{})[it.id];h+=`<div class="item"><div class="ic">${{armor:'🛡',grenade:'💣',med:'✚',ammo:'▮'}[tab]}</div><div class="nm"><b>${it.n}</b><small>${it.d}</small></div>${bought?'<span class="tag">КУПЛЕНО</span>':`<button class="buy" data-bi="${tab}:${it.id}" ${P.coins<it.$?'disabled':''}>● ${it.$.toLocaleString('ru-RU')}</button>`}</div>`}
     h+=`</div><p class="note">Монеты падают из зомби, лежат в сундуках и выдаются за задания.</p>`}
-  if(k==='inv'){const ids=Object.keys(P.owned).sort((a,b)=>W.indexOf(WBY[a])-W.indexOf(WBY[b]));
-    h=`${close}<h2>ОРУЖИЕ И ИНВЕНТАРЬ</h2><div class="stats"><span>❤ ${Math.ceil(P.hp)}/${maxHp()}</span><span>🛡 ${Math.ceil(P.armor)}/${P.maxArmor}</span><span>✚ аптечки ${P.inv.med}</span><span>💣 гранаты ${P.inv.grenade}</span><span>☠ убито ${P.kills}</span><span>⭐ уровень ${P.level}</span></div><div class="list">`+
+  if(k==='inv'&&o.tab==='gear'){h=`${close}<h2>ИНВЕНТАРЬ</h2><div class="tabs"><button class="tab" data-itab="w">ОРУЖИЕ</button><button class="tab on" data-itab="gear">СНАРЯЖЕНИЕ</button></div>`+gearHTML()}
+  else if(k==='inv'){const ids=Object.keys(P.owned).sort((a,b)=>W.indexOf(WBY[a])-W.indexOf(WBY[b]));
+    h=`${close}<h2>ИНВЕНТАРЬ</h2><div class="tabs"><button class="tab on" data-itab="w">ОРУЖИЕ</button><button class="tab" data-itab="gear">СНАРЯЖЕНИЕ</button></div><div class="stats"><span>❤ ${Math.ceil(P.hp)}/${maxHp()}</span><span>🛡 ${Math.ceil(P.armor)}/${P.maxArmor}</span><span>✚ аптечки ${P.inv.med}</span><span>💣 гранаты ${P.inv.grenade}</span><span>☠ убито ${P.kills}</span><span>⭐ уровень ${P.level}</span></div><div class="list">`+
     ids.map(id=>{const w=WBY[id],o=P.owned[id];return `<div class="item" style="border-color:${RAR[w.r].c}"><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${RAR[w.r].n} · ${wStats(w)}${w.mel?'':' · патроны '+o.ammo+'/'+o.res}</small></div>${P.cur===id?'<span class="tag">В РУКАХ</span>':`<button class="buy s" data-eq="${id}">ВЗЯТЬ</button>`}</div>`}).join('')+
     `</div>${P.items.length?`<h3>Трофеи боссов</h3><div class="stats">${P.items.map(i=>`<span>🏆 ${esc(i)}</span>`).join('')}</div>`:''}<p class="note">Оружие переключается кнопкой ⇄ (или колесом мыши, цифрами 1–9).</p>`}
   if(k==='arsenal'){h=`${close}<h2>АРСЕНАЛ</h2><p class="note">Всё оружие игры. Покупается в магазине, выпадает из сундуков и боссов.</p><div class="list">`+W.map(w=>`<div class="item" style="border-color:${RAR[w.r].c}"><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${CATS[w.cat]} · ${RAR[w.r].n} · ${wStats(w)}</small></div><span class="tag">${P.owned[w.id]?'ЕСТЬ':'● '+w.$.toLocaleString('ru-RU')}</span></div>`).join('')+'</div>'}
@@ -1801,7 +1842,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   b.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const t=e.dataset.t;SET[t]=t==='myMusic'?!(SET.myMusic!==false):(t==='autoReload'||t==='zsnd'||t==='wsnd')?SET[t]===false:!SET[t];musBtn();e.classList.toggle('on',(t==='autoReload'||t==='zsnd'||t==='wsnd')?SET[t]!==false:!!SET[t]);saveSet();if(t==='fps')$('fps').style.display=SET.fps?'':'none';if(t==='infAmmo'){hudAmmo();toast(SET.infAmmo?'Бесконечные патроны включены':'Бесконечные патроны выключены','#8dff8a',1.5)}audioInit()});
   b.querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{SET.quality=+e.dataset.q;saveSet();applyQuality();showScreen('settings')});
   const sens=b.querySelector('#sens');if(sens)sens.oninput=()=>{SET.sens=+sens.value;saveSet()};const fov=b.querySelector('#fov');if(fov)fov.oninput=()=>{SET.fov=+fov.value;camera.fov=SET.fov;camera.updateProjectionMatrix();saveSet()};
-  $('scrBody').classList.toggle('full',k==='map');$('scrBody').classList.toggle('wide',k==='skin');if(k==='skin')requestAnimationFrame(skScreenBind);if(k==='zsnd'||k==='wsnd')zsScreenBind();if(k==='map')requestAnimationFrame(()=>setupBigMap($('bigMap')));if(k==='shop'||k==='inv')hudAll()}
+  $('scrBody').classList.toggle('full',k==='map');$('scrBody').classList.toggle('wide',k==='skin');if(k==='skin')requestAnimationFrame(skScreenBind);if(k==='zsnd'||k==='wsnd')zsScreenBind();if(k==='inv'){document.querySelectorAll('[data-itab]').forEach(e=>e.onclick=()=>showScreen('inv',{tab:e.dataset.itab}));if(o.tab==='gear')gearBind()}if(k==='map')requestAnimationFrame(()=>setupBigMap($('bigMap')));if(k==='shop'||k==='inv')hudAll()}
 function fbCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
 $('bNew').onclick=()=>{audioInit();if(hasSave()&&!confirm('Начать новую игру? Текущее сохранение будет заменено.'))return;localStorage.removeItem(SAVEKEY);startPlay(false)};
 $('bCont').onclick=()=>{audioInit();startPlay(true)};

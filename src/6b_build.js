@@ -4,7 +4,7 @@ const BUILD={on:false,sel:0,tgt:null,prog:0,key:'',hl:null,ghost:null};
 // что выпадает при добыче
 const DROP={[B.GRASS]:B.DIRT,[B.STONE]:B.COBBLE,[B.SNOW]:B.DIRT,[B.ORE]:B.ORE,[B.LEAVES]:B.LEAVES,[B.GLASS]:B.GLASS};
 const NO_MINE=new Set([B.BEDROCK,B.BUNKER,B.CHEST,B.WATER,B.LAVA,B.AIR]);
-function mineTime(b){const h=BT[b].hard||1;return b===B.LEAVES||b===B.GLASS?.25:.3+h*.32}
+function mineTime(b){const h=BT[b].hard||1;return (b===B.LEAVES||b===B.GLASS?.25:.3+h*.32)/(pickOf().spd*(1+gearStats().mine))}
 function resList(){P.res=P.res||{};return Object.keys(P.res).map(Number).filter(id=>P.res[id]>0).sort((a,b)=>a-b)}
 function buildInit(){if(BUILD.hl)return;const eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004,1.004,1.004));BUILD.hl=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0x111111}));BUILD.hl.visible=false;scene.add(BUILD.hl);
   BUILD.ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18,depthWrite:false}));BUILD.ghost.visible=false;scene.add(BUILD.ghost)}

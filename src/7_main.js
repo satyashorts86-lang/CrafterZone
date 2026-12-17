@@ -40,7 +40,7 @@ function frame(dt){
   const live=GAME.state==='play'?dt:0;updParts(live);updateCamera(live);updateSky(GAME.time,pp,live);renderer.render(scene,camera)}
 // ---------- игрок ----------
 function updatePlayer(dt){
-  const run=(INP.sprint||INP.runLock)&&!P.crouch&&INP.my<-.3;const sp=(P.crouch?2.2:run?(INP.runLock?8.6:7.2):4.6)*(1+(P.upg.speed||0)*.05)*(P.slow>0?.55:1)*(P.inWater?.55:1)*(WS.aimK>.5?.65:1);
+  const run=(INP.sprint||INP.runLock)&&!P.crouch&&INP.my<-.3;const sp=(P.crouch?2.2:run?(INP.runLock?8.6:7.2):4.6)*(1+(P.upg.speed||0)*.05)*(P.slow>0?.55:1)*(P.inWater?.55:1)*(1+gearStats().spd)*(WS.aimK>.5?.65:1);
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   let mx=(-INP.my)*fx+INP.mx*rx,mz=(-INP.my)*fz+INP.mx*rz;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   const acc=P.onGround?14:4;P.vel.x+=(mx*sp-P.vel.x)*Math.min(1,acc*dt);P.vel.z+=(mz*sp-P.vel.z)*Math.min(1,acc*dt);
@@ -59,7 +59,7 @@ function updatePlayer(dt){
   if(P.stepped>0)P.stepped-=dt}
 function updVehDrive(dt){P.pos.copy(P.veh.pos);}
 // ---------- оружие (кадр) ----------
-function updWeapon(dt){const w=curW();if(P.veh&&BUILD.hl){BUILD.hl.visible=false;BUILD.ghost.visible=false}if(!w||P.veh)return;buildTick(dt);WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
+function updWeapon(dt){const w=curW();if(P.veh&&BUILD.hl){BUILD.hl.visible=false;BUILD.ghost.visible=false}if(!w||P.veh)return;buildTick(dt);gearViewTick(dt);WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
   if(WS.reload>0){WS.reload-=dt;if(WS.reload<=0){const o=P.owned[P.cur],need=magOf(w)-o.ammo,take=SET.infAmmo?need:Math.min(need,o.res);o.ammo+=take;if(!SET.infAmmo)o.res-=take;hudAmmo()}}
   if(SET.autoReload!==false&&!w.mel&&WS.reload<=0&&GAME.state==='play'){const o=P.owned[P.cur];if(o){if(INP.fire)WS.idle=0;else WS.idle=(WS.idle||0)+dt;
     if(o.ammo<=0&&(o.res>0||SET.infAmmo)&&WS.cd<=0)startReload();if(SET.autoReloadIdle&&WS.idle>2.5&&o.ammo<magOf(w)&&(o.res>0||SET.infAmmo)){WS.idle=0;startReload()}}}
@@ -69,7 +69,7 @@ function updWeapon(dt){const w=curW();if(P.veh&&BUILD.hl){BUILD.hl.visible=false
   // анимация оружия
   if(WS.model){const m=WS.model,bob=Math.sin(stepT*2.85)*.012*(P.onGround?1:0),sw=WS.swing>0?Math.sin((1-WS.swing/.25)*Math.PI):0,rl=WS.reload>0?Math.sin(Math.min(1,WS.reload/reloadTime(w))*Math.PI):0;
     const aimX=w.cat==='sniper'&&WS.aimK>.8?.0:.28*(1-WS.aimK),aimY=-.26+WS.aimK*.12;m.position.set(aimX+bob*.5,aimY+bob-rl*.25,-.55+WS.recoil*.08);m.rotation.set(WS.recoil*.18+rl*.9-sw*1.2,sw*.6,sw*.3);
-    m.visible=!SET.tp&&!(w.scope&&WS.aimK>.85);if(w.spin&&INP.fire){m.children.forEach((c,i)=>{if(i>0&&i<7)c.rotation.z+=dt*30})}}
+    m.visible=!SET.tp&&!BUILD.on&&!(w.scope&&WS.aimK>.85);if(BUILD.pm)BUILD.pm.visible=!SET.tp;if(w.spin&&INP.fire){m.children.forEach((c,i)=>{if(i>0&&i<7)c.rotation.z+=dt*30})}}
   $('scope').classList.toggle('on',!!(w.scope&&WS.aimK>.85&&!SET.tp));
   const fov=SET.fov*(w.scope?1-WS.aimK*.68:1-WS.aimK*.18);if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}}
 // ---------- камера ----------
