@@ -89,10 +89,11 @@ function updateCamera(dt){
 // ---------- взаимодействие ----------
 function tpGun(){const u=tpModel.userData;if(u.gun)u.aR.remove(u.gun);const g=weaponModel(curW());g.traverse(o=>{if(o.isMesh){o.renderOrder=0}});g.scale.setScalar(1.6);g.rotation.x=-Math.PI/2;g.position.set(0,-.72,.06);u.aR.add(g);u.gun=g;u.gunId=P.cur}
 function interact(){if(GAME.state!=='play')return;if(P.veh){exitVehicle();return}
+  {const pd=panelLook(3.2);if(pd&&toggleDoor(pd))return}{const bn=nearBench();if(bn){showScreen('bench');return}}
   for(const v of VEHS){if(v.dead||!v.placed)continue;if(v.pos.distanceTo(P.pos)<Math.max(3,VT[v.t].l*.6)){enterVehicle(v);return}}
-  const c=nearChest();if(c){openChest(c);return}toast('Рядом нет транспорта или сундука','#aab4dd',1)}
+  const c=nearChest();if(c){openChest(c);return}toast('Рядом нет транспорта, сундука, двери или станка','#aab4dd',1)}
 function useMed(){if(P.inv.med<=0){toast('Нет аптечек','#ff8a8a',1);return}if(P.hp>=maxHp()){toast('Здоровье полное','#aab4dd',1);return}P.inv.med--;P.hp=Math.min(maxHp(),P.hp+60);P.poison=0;P.burn=0;SND.buy();hudAll()}
-function interactHint(){if(P.veh)return 'ВЫЙТИ';for(const v of VEHS){if(v.dead||!v.placed)continue;if(v.pos.distanceTo(P.pos)<Math.max(3,VT[v.t].l*.6))return 'СЕСТЬ';}if(nearChest())return 'ОТКРЫТЬ';return ''}
+function interactHint(){if(P.veh)return 'ВЫЙТИ';for(const v of VEHS){if(v.dead||!v.placed)continue;if(v.pos.distanceTo(P.pos)<Math.max(3,VT[v.t].l*.6))return 'СЕСТЬ';}if(nearChest())return 'ОТКРЫТЬ';const pd=panelLook(3.2);if(pd)return BT[pd.b].solid?'ОТКРЫТЬ':'ЗАКРЫТЬ';if(nearBench())return 'СТАНОК';return ''}
 // ---------- управление ----------
 function setupInput(){
   const cv=$('cv');const isTouch='ontouchstart' in window||navigator.maxTouchPoints>0;document.body.classList.toggle('touch',isTouch);
@@ -130,7 +131,7 @@ function setupInput(){
   bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
   $('mis').addEventListener('click',e=>{if(!e.target.closest('.misEye')||GAME.state==='edit')return;SET.misHide=!SET.misHide;saveSet();hudMissions()});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
-  for(const [id,scr] of [['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
+  for(const [id,scr] of [['tBag','bag'],['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&GAME.state==='play'){pauseGame();saveGame()}});
   window.__onPause=()=>{if(GAME.state==='play'){pauseGame()}saveGame()};
   window.__back=()=>{if($('scr').classList.contains('on')){closeScreen();return 'ok'}if(GAME.state==='play'){pauseGame();return 'ok'}if(GAME.state==='pause'){resumeGame();return 'ok'}return 'exit'};
@@ -260,6 +261,7 @@ function drawMinimap(){const c=$('mm'),g=c.getContext('2d'),S=c.width,RW=SET.mmR
   const R=(x,z)=>[(x-px)*ps,(z-pz)*ps],inR=(x,y,m)=>x*x+y*y<(S/2-(m||0))**2;
   g.font='bold '+Math.round(S/18)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
   for(const p of POI){const [x,y]=R(p.x,p.z);if(!inR(x,y,8))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);g.fillStyle='#fff';g.fillText(POI_ICON[p.type]||'•',0,0);g.restore()}
+  for(const b of BENCHES){const [x,y]=R(b.x,b.z);if(!inR(x,y,6))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);g.font='bold '+Math.round(S/20)+'px sans-serif';g.fillStyle='#ffd88a';g.fillText('⚒',0,0);g.restore()}
   for(const c of CHESTS){if(c.tag!=='supply'||OPENED.has(c.id))continue;const [x,y]=R(c.x,c.z);if(!inR(x,y,6))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);drawChestIco(g,0,0,S/34);g.restore()}
   for(const v of VEHS){if(v.dead||!v.placed||P.veh===v)continue;const [x,y]=R(v.pos.x,v.pos.z);if(!inR(x,y))continue;g.fillStyle='#8ad2ff';g.fillRect(x-3,y-3,6,6)}
   for(const mk of P.marks||[]){let [x,y]=R(mk.x,mk.z);const d=Math.hypot(x,y),lim=S/2-7;if(d>lim){x*=lim/d;y*=lim/d}g.fillStyle=mk.c;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(x,y+5);g.lineTo(x-5,y-4);g.lineTo(x+5,y-4);g.closePath();g.stroke();g.fill()}
@@ -285,6 +287,7 @@ function drawBigMap(cv){const g=cv.getContext('2d'),S=cv.width,H=cv.height,V=MAP
     g.fillStyle=dead?'#aaa':'#fff';g.fillText(nm,lx,ly+1);LBL.push(rc)}const POIo=POI.slice().sort((p1,p2)=>(P.visited[p2.name]?1:0)-(P.visited[p1.name]?1:0)||(p1.type==='gas')-(p2.type==='gas'));
   for(const p of POIo){const [x,y]=M(p.x,p.z);if(x<-50||y<-50||x>S+50||y>H+50)continue;g.font='bold '+Math.round(19+Math.min(12,zoom*2))+'px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(POI_ICON[p.type]||'•',x,y);g.fillText(POI_ICON[p.type]||'•',x,y);
     if(p.type!=='gas'||zoom>3){g.font='bold '+Math.round(15+Math.min(7,zoom))+'px sans-serif';const tw=g.measureText(p.name).width,fh=Math.round(15+Math.min(7,zoom)),rc=[x-tw/2-3,y+22-fh/2-2,tw+6,fh+4];if(LBL.some(q=>rc[0]<q[0]+q[2]&&q[0]<rc[0]+rc[2]&&rc[1]<q[1]+q[3]&&q[1]<rc[1]+rc[3]))continue;LBL.push(rc);g.lineWidth=4;g.strokeText(p.name,x,y+22);g.fillStyle=P.visited[p.name]?'#ffe08a':'#fff';g.fillText(p.name,x,y+22)}}
+  for(const b of BENCHES){const [x,y]=M(b.x,b.z);if(x<-10||y<-10||x>S+10||y>H+10)continue;g.font='bold 16px sans-serif';g.lineWidth=3;g.strokeStyle='#000';g.strokeText('⚒',x,y);g.fillStyle='#ffd88a';g.fillText('⚒',x,y)}
   for(const c of CHESTS){if(c.tag!=='supply'||OPENED.has(c.id))continue;const [x,y]=M(c.x,c.z);if(x<-10||y<-10||x>S+10||y>H+10)continue;drawChestIco(g,x,y,8)}
   for(const v of VEHS){if(v.dead)continue;const [x,y]=M(v.pos.x,v.pos.z);g.fillStyle='#8ad2ff';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)}
   if(zoom>4)for(const z of ZS){if(z.dead)continue;const [x,y]=M(z.pos.x,z.pos.z);g.fillStyle=z.boss?'#ff2a2a':'#e04040';g.fillRect(x-2,y-2,4,4)}

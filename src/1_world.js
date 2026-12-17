@@ -1,7 +1,7 @@
 // ======================= МИР: шум, блоки, генерация, чанки =======================
 const CH=16, WH=72, SEA=20;              // размер чанка, высота мира, уровень воды
 const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAVES:7,PLANKS:8,BRICK:9,CONCRETE:10,GLASS:11,ASPHALT:12,METAL:13,SNOW:14,
-  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31,LADDER:32};
+  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31,LADDER:32,BENCH:33,DOORX:34,DOORZ:35,DOORXO:36,DOORZO:37,WINX:38,WINZ:39,WINXO:40,WINZO:41};
 // свойства блоков: [имя, прозрачный, твёрдый, плитки атласа top/side/bottom]
 const BT=[];
 function defB(id,name,o){BT[id]=Object.assign({name,solid:true,transp:false,tiles:[0,0,0],hard:1},o)}
@@ -17,7 +17,12 @@ defB(B.ORE,'руда',{tiles:[24,24,24],hard:2});defB(B.WHITE,'белая пли
 defB(B.YELLOW,'жёлтый блок',{tiles:[27,27,27]});defB(B.COBBLE,'булыжник',{tiles:[28,28,28],hard:2});defB(B.ICE,'лёд',{tiles:[29,29,29]});
 defB(B.CRATE,'ящик',{tiles:[30,30,30]});defB(B.LINE,'разметка',{tiles:[31,31,31],hard:2});defB(B.SANDBAG,'мешки',{tiles:[32,32,32]});
 defB(B.DARK,'тёмная плитка',{tiles:[33,33,33],hard:3});defB(B.LAVA,'лава',{solid:false,transp:false,tiles:[34,34,34],glow:true});
-defB(B.LADDER,'лестница',{solid:false,transp:true,tiles:[35,35,35],ladder:true});
+defB(B.DOORX,'дверь',{tiles:[38,38,38],transp:true,panel:'x',door:1});defB(B.DOORZ,'дверь',{tiles:[38,38,38],transp:true,panel:'z',door:1});
+defB(B.DOORXO,'дверь',{tiles:[38,38,38],transp:true,solid:false,panel:'xo',door:1});defB(B.DOORZO,'дверь',{tiles:[38,38,38],transp:true,solid:false,panel:'zo',door:1});
+defB(B.WINX,'окно',{tiles:[39,39,39],transp:true,panel:'x',win:1});defB(B.WINZ,'окно',{tiles:[39,39,39],transp:true,panel:'z',win:1});
+defB(B.WINXO,'окно',{tiles:[39,39,39],transp:true,solid:false,panel:'xo',win:1});defB(B.WINZO,'окно',{tiles:[39,39,39],transp:true,solid:false,panel:'zo',win:1});
+const OPEN_OF={[B.DOORX]:B.DOORXO,[B.DOORZ]:B.DOORZO,[B.WINX]:B.WINXO,[B.WINZ]:B.WINZO,[B.DOORXO]:B.DOORX,[B.DOORZO]:B.DOORZ,[B.WINXO]:B.WINX,[B.WINZO]:B.WINZ};
+defB(B.BENCH,'станок',{tiles:[36,37,9],hard:2,transp:true});defB(B.LADDER,'лестница',{solid:false,transp:true,tiles:[35,35,35],ladder:true});
 const isSolid=id=>BT[id]&&BT[id].solid;
 
 // ---------- шум ----------
@@ -33,7 +38,7 @@ const SEED=1337;
 
 // ---------- места на карте (точки интереса) ----------
 // flat — выровненная площадка под постройку
-const POI=[];const FLAT=[];const STRUCTS=[];const CHESTS=[];const VEH_SPAWNS=[];const LAIRS={};
+const BENCHES=[];const POI=[];const FLAT=[];const STRUCTS=[];const CHESTS=[];const VEH_SPAWNS=[];const LAIRS={};
 function addPOI(type,name,x,z,o){const p=Object.assign({type,name,x,z,r:20},o||{});POI.push(p);return p}
 function addFlat(x0,z0,x1,z1,h,m){FLAT.push({x0,z0,x1,z1,h,m:m||10})}
 
@@ -58,7 +63,7 @@ function biomeAt(x,z){const t=fbm(x/400+50,z/400,SEED+31,2),m=fbm(x/300,z/300+80
 function struct(x0,y0,z0,x1,y1,z1,gen,o){const s=Object.assign({x0,y0,z0,x1,y1,z1,gen},o||{});STRUCTS.push(s);return s}
 function chest(x,y,z,tier,tag){CHESTS.push({x,y,z,tier,tag:tag||'',id:x+','+y+','+z})}
 // здание: стены, этажи, окна, лестница, дверь, крыша, сундуки
-function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o.floor||B.PLANKS,base=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),fh=o.fh||4,H=floors*fh;
+function building(x0,z0,w,d,floors,o){o=o||{};if(o.kind==='building'&&hash2(x0,z0,78)<.35){o.bench=1;const dr=o.door||'s',b0=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),dx=x0+(w>>1),dz=z0+(d>>1);BENCHES.push({x:dr==='s'||dr==='n'?dx+2:dr==='e'?x0+w:x0-1,y:b0+1,z:dr==='s'?z0+d:dr==='n'?z0-1:dz+2})}const wall=o.wall||B.BRICK,floor=o.floor||B.PLANKS,base=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),fh=o.fh||4,H=floors*fh;
   const door=o.door||'s';const win=o.win!==false;const roof=o.roof||B.CONCRETE;
   const sx=x0+w-3,sz=z0+1; // лестничный пролёт в углу
   struct(x0-1,base,z0-1,x0+w,base+H+2,z0+d,(set)=>{
@@ -80,6 +85,7 @@ function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o
     for(let f=0;f<floors-(o.roofAccess?0:1);f++){const by=base+f*fh;for(let i=0;i<fh;i++){set(sx,by+1+i,sz+i,B.PLANKS);set(sx-1,by+1+i,sz+i,B.PLANKS);for(let k=by+2+i;k<=by+fh&&k<=by+i+3;k++){if(k>by+1+i){set(sx,k,sz+i,k===by+fh&&f<floors-1?B.AIR:(k===by+fh?B.AIR:B.AIR));set(sx-1,k,sz+i,B.AIR)}}}}
     // парапет на крыше
     for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++)if(x===x0||x===x0+w-1||z===z0||z===z0+d-1)set(x,base+H+1,z,o.parapet||wall);
+    if(o.bench){const bx=door==='s'||door==='n'?dx+2:door==='e'?x0+w:x0-1,bz=door==='s'?z0+d:door==='n'?z0-1:dz+2;set(bx,base+1,bz,B.BENCH)}
     // наружная вертикальная лестница на крышу — у домов от 3 этажей, с противоположной от двери стороны
     if(floors>=3&&!o.noLadder){const side={s:'n',n:'s',e:'w',w:'e'}[door];const lx=side==='w'?x0-1:side==='e'?x0+w:x0+2,lz=side==='n'?z0-1:side==='s'?z0+d:z0+2;
       for(let y=base+1;y<=base+H+1;y++)set(lx,y,lz,B.LADDER)}
@@ -91,13 +97,14 @@ function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o
   return {x0,z0,w,d,base,H}}
 // деревянный домик
 function house(x0,z0,w,d,o){o=o||{};const base=o.base!=null?o.base:heightAt(x0+(w>>1),z0+(d>>1));
+  const hasB=hash2(x0,z0,77)<.6,bx=x0+(w>>1)+2,bz=z0+d;if(hasB)BENCHES.push({x:bx,y:base+1,z:bz});
   struct(x0-1,base,z0-1,x0+w,base+5+(w>>1),z0+d,(set)=>{
     for(let y=base;y<=base+4;y++)for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++){const edge=x===x0||x===x0+w-1||z===z0||z===z0+d-1,ly=y-base;
       if(ly===0)set(x,y,z,edge?B.COBBLE:B.PLANKS);else if(edge){const corner=(x===x0||x===x0+w-1)&&(z===z0||z===z0+d-1);set(x,y,z,corner?B.LOG:(ly===2&&(x+z)%2===0?B.GLASS:B.PLANKS))}else set(x,y,z,B.AIR)}
     for(let i=0;i<=(w>>1)+1;i++)for(let z=z0-1;z<=z0+d;z++){set(x0-1+i,base+5+i,z,B.ROOF);set(x0+w-i,base+5+i,z,B.ROOF);for(let x=x0+i;x<=x0+w-1-i;x++)if(z===z0||z===z0+d-1)set(x,base+5+i,z,B.PLANKS)}
     for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++)set(x,base+5,z,B.PLANKS);
     for(let x=x0+1;x<x0+w-1;x++)for(let z=z0+1;z<z0+d-1;z++)set(x,base+5,z,B.AIR);
-    set(x0+(w>>1),base+1,z0+d-1,B.AIR);set(x0+(w>>1),base+2,z0+d-1,B.AIR);set(x0+1,base+3,z0+1,B.LAMP)
+    set(x0+(w>>1),base+1,z0+d-1,B.AIR);set(x0+(w>>1),base+2,z0+d-1,B.AIR);set(x0+1,base+3,z0+1,B.LAMP);if(hasB)set(bx,base+1,bz,B.BENCH)
   },{kind:'house'});
   chest(x0+w-2,base+1,z0+1,o.tier||0,'house')}
 // вышка: опоры, винтовая лестница, площадка

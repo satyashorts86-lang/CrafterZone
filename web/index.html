@@ -112,6 +112,8 @@ body:not(.building):not(.editing) #bPlace{display:none}#bBuild.act{border-color:
 .fly{position:absolute;left:50%;top:44%;transform:translateX(-50%);font:700 15px var(--px);color:#ffd23a;text-shadow:0 2px 0 #000;pointer-events:none;animation:fly .9s ease-out forwards}@keyframes fly{to{transform:translate(-50%,-40px);opacity:0}}
 .tabs{display:flex;gap:6px;justify-content:center;margin:0 0 8px}.tab{font:700 13px var(--px);color:#fff;background:#2c323c;border:2px solid #000;padding:7px 14px;cursor:pointer}.tab.on{background:#3d7a2a;box-shadow:inset 0 0 0 1px #9ef07a}
 .gslots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.gslot{flex:1;min-width:150px;background:rgba(0,0,0,.3);border:2px dashed #556;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px}.gslot.on{border-style:solid;border-color:#ffd23a}.gs1{font:700 11px var(--px);color:#ffd23a}.gslot small{color:#b8c0cc}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}.bcell{position:relative;background:rgba(0,0,0,.35);border:2px solid #445;padding:6px 4px 4px;cursor:pointer;text-align:center;min-height:74px}.bcell.on{box-shadow:0 0 0 3px #ffd23a;background:rgba(255,210,58,.15)}
+.bic{font-size:24px;line-height:30px;height:32px;display:flex;align-items:center;justify-content:center}.bic img{width:30px;height:30px;image-rendering:pixelated}.bn{font:600 11px var(--ui);line-height:1.15;margin-top:2px}.bct{position:absolute;right:3px;top:2px;font:700 11px var(--px);color:#ffd23a}
 #scrBody h2{font:700 26px var(--px);margin:0 0 12px;color:#9ef07a;text-shadow:0 3px 0 #1a3a10;display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
 #scrBody h2.red{color:#ff6a5a;text-shadow:0 3px 0 #4a0a05}#scrBody h2.gold{color:var(--gold);text-shadow:0 3px 0 #5a3a00}
 #scrBody h3{font:700 17px var(--px);margin:14px 0 8px;color:#e7e2c8}
@@ -171,7 +173,7 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
   </div>
   <div class="coinbox edp" id="hCoinBox"><span id="hCoins">0</span></div>
   <div id="compass" class="edp"><canvas id="cmp"></canvas><div id="cmpInfo"><span id="clock"></span> · <span id="hTier"></span></div></div>
-  <div class="tb edp" id="hTools"><button id="tEdit" title="Расставить кнопки">✎</button><button id="tMis" title="Задания">!</button><button id="tInv" title="Инвентарь">⚔</button><button id="tShop" title="Магазин">$</button><button id="tMap" title="Карта">▦</button><button id="tPause" title="Пауза">II</button></div>
+  <div class="tb edp" id="hTools"><button id="tBag" title="Рюкзак"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 6V4.5a3 3 0 0 1 6 0V6"/><path fill="rgba(255,255,255,.25)" d="M5 9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 13h8v4H8zM12 13v1.5"/></svg></button><button id="tEdit" title="Расставить кнопки">✎</button><button id="tMis" title="Задания">!</button><button id="tInv" title="Инвентарь">⚔</button><button id="tShop" title="Магазин">$</button><button id="tMap" title="Карта">▦</button><button id="tPause" title="Пауза">II</button></div>
   <div id="mmWrap" class="edp"><canvas id="mm" width="420" height="420"></canvas><div id="mmBtns"><div class="mmB" id="mmIn">＋</div><div class="mmB" id="mmBig">⤢</div><div class="mmB" id="mmOut">－</div></div></div>
   <div id="mis" class="edp"></div><div id="hBlocks" class="edp"></div>
   <div id="boss"><div id="bossName"></div><div class="bar2"><i id="bossFill"></i></div></div>
@@ -207,7 +209,7 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
 // ======================= МИР: шум, блоки, генерация, чанки =======================
 const CH=16, WH=72, SEA=20;              // размер чанка, высота мира, уровень воды
 const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAVES:7,PLANKS:8,BRICK:9,CONCRETE:10,GLASS:11,ASPHALT:12,METAL:13,SNOW:14,
-  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31,LADDER:32};
+  GRAVEL:15,BUNKER:16,ROOF:17,CHEST:18,LAMP:19,BEDROCK:20,ORE:21,WHITE:22,RED:23,YELLOW:24,COBBLE:25,ICE:26,CRATE:27,LINE:28,SANDBAG:29,DARK:30,LAVA:31,LADDER:32,BENCH:33,DOORX:34,DOORZ:35,DOORXO:36,DOORZO:37,WINX:38,WINZ:39,WINXO:40,WINZO:41};
 // свойства блоков: [имя, прозрачный, твёрдый, плитки атласа top/side/bottom]
 const BT=[];
 function defB(id,name,o){BT[id]=Object.assign({name,solid:true,transp:false,tiles:[0,0,0],hard:1},o)}
@@ -223,7 +225,12 @@ defB(B.ORE,'руда',{tiles:[24,24,24],hard:2});defB(B.WHITE,'белая пли
 defB(B.YELLOW,'жёлтый блок',{tiles:[27,27,27]});defB(B.COBBLE,'булыжник',{tiles:[28,28,28],hard:2});defB(B.ICE,'лёд',{tiles:[29,29,29]});
 defB(B.CRATE,'ящик',{tiles:[30,30,30]});defB(B.LINE,'разметка',{tiles:[31,31,31],hard:2});defB(B.SANDBAG,'мешки',{tiles:[32,32,32]});
 defB(B.DARK,'тёмная плитка',{tiles:[33,33,33],hard:3});defB(B.LAVA,'лава',{solid:false,transp:false,tiles:[34,34,34],glow:true});
-defB(B.LADDER,'лестница',{solid:false,transp:true,tiles:[35,35,35],ladder:true});
+defB(B.DOORX,'дверь',{tiles:[38,38,38],transp:true,panel:'x',door:1});defB(B.DOORZ,'дверь',{tiles:[38,38,38],transp:true,panel:'z',door:1});
+defB(B.DOORXO,'дверь',{tiles:[38,38,38],transp:true,solid:false,panel:'xo',door:1});defB(B.DOORZO,'дверь',{tiles:[38,38,38],transp:true,solid:false,panel:'zo',door:1});
+defB(B.WINX,'окно',{tiles:[39,39,39],transp:true,panel:'x',win:1});defB(B.WINZ,'окно',{tiles:[39,39,39],transp:true,panel:'z',win:1});
+defB(B.WINXO,'окно',{tiles:[39,39,39],transp:true,solid:false,panel:'xo',win:1});defB(B.WINZO,'окно',{tiles:[39,39,39],transp:true,solid:false,panel:'zo',win:1});
+const OPEN_OF={[B.DOORX]:B.DOORXO,[B.DOORZ]:B.DOORZO,[B.WINX]:B.WINXO,[B.WINZ]:B.WINZO,[B.DOORXO]:B.DOORX,[B.DOORZO]:B.DOORZ,[B.WINXO]:B.WINX,[B.WINZO]:B.WINZ};
+defB(B.BENCH,'станок',{tiles:[36,37,9],hard:2,transp:true});defB(B.LADDER,'лестница',{solid:false,transp:true,tiles:[35,35,35],ladder:true});
 const isSolid=id=>BT[id]&&BT[id].solid;
 
 // ---------- шум ----------
@@ -239,7 +246,7 @@ const SEED=1337;
 
 // ---------- места на карте (точки интереса) ----------
 // flat — выровненная площадка под постройку
-const POI=[];const FLAT=[];const STRUCTS=[];const CHESTS=[];const VEH_SPAWNS=[];const LAIRS={};
+const BENCHES=[];const POI=[];const FLAT=[];const STRUCTS=[];const CHESTS=[];const VEH_SPAWNS=[];const LAIRS={};
 function addPOI(type,name,x,z,o){const p=Object.assign({type,name,x,z,r:20},o||{});POI.push(p);return p}
 function addFlat(x0,z0,x1,z1,h,m){FLAT.push({x0,z0,x1,z1,h,m:m||10})}
 
@@ -264,7 +271,7 @@ function biomeAt(x,z){const t=fbm(x/400+50,z/400,SEED+31,2),m=fbm(x/300,z/300+80
 function struct(x0,y0,z0,x1,y1,z1,gen,o){const s=Object.assign({x0,y0,z0,x1,y1,z1,gen},o||{});STRUCTS.push(s);return s}
 function chest(x,y,z,tier,tag){CHESTS.push({x,y,z,tier,tag:tag||'',id:x+','+y+','+z})}
 // здание: стены, этажи, окна, лестница, дверь, крыша, сундуки
-function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o.floor||B.PLANKS,base=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),fh=o.fh||4,H=floors*fh;
+function building(x0,z0,w,d,floors,o){o=o||{};if(o.kind==='building'&&hash2(x0,z0,78)<.35){o.bench=1;const dr=o.door||'s',b0=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),dx=x0+(w>>1),dz=z0+(d>>1);BENCHES.push({x:dr==='s'||dr==='n'?dx+2:dr==='e'?x0+w:x0-1,y:b0+1,z:dr==='s'?z0+d:dr==='n'?z0-1:dz+2})}const wall=o.wall||B.BRICK,floor=o.floor||B.PLANKS,base=o.base!=null?o.base:heightAt(x0+w/2|0,z0+d/2|0),fh=o.fh||4,H=floors*fh;
   const door=o.door||'s';const win=o.win!==false;const roof=o.roof||B.CONCRETE;
   const sx=x0+w-3,sz=z0+1; // лестничный пролёт в углу
   struct(x0-1,base,z0-1,x0+w,base+H+2,z0+d,(set)=>{
@@ -286,6 +293,7 @@ function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o
     for(let f=0;f<floors-(o.roofAccess?0:1);f++){const by=base+f*fh;for(let i=0;i<fh;i++){set(sx,by+1+i,sz+i,B.PLANKS);set(sx-1,by+1+i,sz+i,B.PLANKS);for(let k=by+2+i;k<=by+fh&&k<=by+i+3;k++){if(k>by+1+i){set(sx,k,sz+i,k===by+fh&&f<floors-1?B.AIR:(k===by+fh?B.AIR:B.AIR));set(sx-1,k,sz+i,B.AIR)}}}}
     // парапет на крыше
     for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++)if(x===x0||x===x0+w-1||z===z0||z===z0+d-1)set(x,base+H+1,z,o.parapet||wall);
+    if(o.bench){const bx=door==='s'||door==='n'?dx+2:door==='e'?x0+w:x0-1,bz=door==='s'?z0+d:door==='n'?z0-1:dz+2;set(bx,base+1,bz,B.BENCH)}
     // наружная вертикальная лестница на крышу — у домов от 3 этажей, с противоположной от двери стороны
     if(floors>=3&&!o.noLadder){const side={s:'n',n:'s',e:'w',w:'e'}[door];const lx=side==='w'?x0-1:side==='e'?x0+w:x0+2,lz=side==='n'?z0-1:side==='s'?z0+d:z0+2;
       for(let y=base+1;y<=base+H+1;y++)set(lx,y,lz,B.LADDER)}
@@ -297,13 +305,14 @@ function building(x0,z0,w,d,floors,o){o=o||{};const wall=o.wall||B.BRICK,floor=o
   return {x0,z0,w,d,base,H}}
 // деревянный домик
 function house(x0,z0,w,d,o){o=o||{};const base=o.base!=null?o.base:heightAt(x0+(w>>1),z0+(d>>1));
+  const hasB=hash2(x0,z0,77)<.6,bx=x0+(w>>1)+2,bz=z0+d;if(hasB)BENCHES.push({x:bx,y:base+1,z:bz});
   struct(x0-1,base,z0-1,x0+w,base+5+(w>>1),z0+d,(set)=>{
     for(let y=base;y<=base+4;y++)for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++){const edge=x===x0||x===x0+w-1||z===z0||z===z0+d-1,ly=y-base;
       if(ly===0)set(x,y,z,edge?B.COBBLE:B.PLANKS);else if(edge){const corner=(x===x0||x===x0+w-1)&&(z===z0||z===z0+d-1);set(x,y,z,corner?B.LOG:(ly===2&&(x+z)%2===0?B.GLASS:B.PLANKS))}else set(x,y,z,B.AIR)}
     for(let i=0;i<=(w>>1)+1;i++)for(let z=z0-1;z<=z0+d;z++){set(x0-1+i,base+5+i,z,B.ROOF);set(x0+w-i,base+5+i,z,B.ROOF);for(let x=x0+i;x<=x0+w-1-i;x++)if(z===z0||z===z0+d-1)set(x,base+5+i,z,B.PLANKS)}
     for(let x=x0;x<x0+w;x++)for(let z=z0;z<z0+d;z++)set(x,base+5,z,B.PLANKS);
     for(let x=x0+1;x<x0+w-1;x++)for(let z=z0+1;z<z0+d-1;z++)set(x,base+5,z,B.AIR);
-    set(x0+(w>>1),base+1,z0+d-1,B.AIR);set(x0+(w>>1),base+2,z0+d-1,B.AIR);set(x0+1,base+3,z0+1,B.LAMP)
+    set(x0+(w>>1),base+1,z0+d-1,B.AIR);set(x0+(w>>1),base+2,z0+d-1,B.AIR);set(x0+1,base+3,z0+1,B.LAMP);if(hasB)set(bx,base+1,bz,B.BENCH)
   },{kind:'house'});
   chest(x0+w-2,base+1,z0+1,o.tier||0,'house')}
 // вышка: опоры, винтовая лестница, площадка
@@ -511,6 +520,10 @@ function makeAtlas(){
   tile(29,(x,y)=>rgb(170,210,245,(x===y||x===y+5?30:0)+(R()-.5)*10));tile(30,(x,y)=>rgb(160,120,70,(x<2||x>13||y<2||y>13||x===y||x===15-y?-45:0)+(R()-.5)*10));
   tile(31,()=>rgb(235,235,225,(R()-.5)*10));tile(32,(x,y)=>rgb(180,160,110,(y%5===0?-30:0)+(R()-.5)*16));tile(33,nz(45,48,58,14));
   tile(35,(x,y)=>{const rail=x===2||x===3||x===12||x===13,rung=(y%5===1||y%5===2)&&x>3&&x<12;return rail?rgb(120,82,44,x%2?-20:0):rung?rgb(150,105,58,y%5===2?-25:0):'rgba(0,0,0,0)'});
+  tile(36,(x,y)=>{if(x===0||y===0||x===15||y===15)return rgb(90,60,30);if((y===5||y===6)&&x>2&&x<12)return rgb(150,155,165,x===3?-40:0);if(x>=10&&x<=11&&y>=8&&y<=13)return rgb(110,70,35);if(y>=8&&y<=9&&x>=8&&x<=13)return rgb(120,125,135);return rgb(170,125,70,(y%4===0?-25:0)+(R()-.5)*12)});
+  tile(37,(x,y)=>{if(y<3)return rgb(170,125,70,(R()-.5)*12-10);if((x<3||x>12)&&y>2)return rgb(110,75,40,(R()-.5)*10);if(y>=6&&y<=9&&x>=5&&x<=10)return rgb(130,135,145,y===6?30:0);return y>12?rgb(90,60,30):'rgba(0,0,0,0)'});
+  tile(38,(x,y)=>{if(x===0||x===15||y===0||y===15)return rgb(90,58,28);if(x===12&&(y===8||y===9))return rgb(230,200,90);if(y<6&&x>2&&x<13&&y>1)return (x===7||x===8||y===3)?rgb(110,75,40):'rgba(170,215,240,.35)';return rgb(150,100,55,((x+y*2)%9===0?-18:0)+(y%8===7?-25:0)+(R()-.5)*10)});
+  tile(39,(x,y)=>{if(x<2||x>13||y<2||y>13)return rgb(120,80,42,(R()-.5)*10);if(x===7||x===8||y===7||y===8)return rgb(120,80,42);return (x+y===10||x+y===11)?'rgba(255,255,255,.6)':'rgba(170,215,240,.32)'});
   tile(34,(x,y)=>rgb(240,110,20,Math.sin(x*.8+y*.5)*30+(R()-.5)*30));
   const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.encoding=THREE.sRGBEncoding;return tex}
 
@@ -537,6 +550,10 @@ function buildChunkMesh(c){
   const tu=1/ATW,tv=1/ATH,e=.0015;
   for(let y=0;y<WH;y++)for(let z=0;z<CH;z++)for(let x=0;x<CH;x++){const id=d[idx(x,y,z)];if(!id)continue;const bt=BT[id];
     const g=id===B.WATER?G[2]:(bt.glow?G[3]:(bt.transp?G[1]:G[0]));
+    if(bt.panel){const T=.14,pp=bt.panel;let bx0=0,bx1=1,bz0=0,bz1=1;if(pp==='x'){bx0=.5-T/2;bx1=.5+T/2}else if(pp==='z'){bz0=.5-T/2;bz1=.5+T/2}else if(pp==='xo'){bz1=T}else{bx1=T}
+      const tile=bt.tiles[1],u0=(tile%ATW)*tu+e,v0=1-((tile/ATW|0)+1)*tv+e,u1=u0+tu-2*e,v1=v0+tv-2*e;
+      for(let f=0;f<6;f++){const F=FACES[f],base=g.p.length/3;for(let k=0;k<4;k++){const v=F.v[k];g.p.push(X0+x+(v[0]?bx1:bx0),y+v[1],Z0+z+(v[2]?bz1:bz0));g.c.push(F.s,F.s,F.s)}
+        g.u.push(u0,v0,u1,v0,u1,v1,u0,v1);g.i.push(base,base+1,base+2,base,base+2,base+3)}continue}
     if(bt.ladder){let f=-1;for(const k of [4,5,0,1]){const F=FACES[k];if(isSolid(get(x+F.d[0],y,z+F.d[2]))){f=k;break}}if(f<0)f=4;const F=FACES[f];
       const tile=bt.tiles[1],u0=(tile%ATW)*tu+e,v0=1-((tile/ATW|0)+1)*tv+e,u1=u0+tu-2*e,v1=v0+tv-2*e;const base=g.p.length/3;
       for(let k=0;k<4;k++){const v=F.v[k];g.p.push(X0+x+v[0]-F.d[0]*.07,y+v[1],Z0+z+v[2]-F.d[2]*.07);g.c.push(.9,.9,.9)}
@@ -1051,10 +1068,20 @@ function zsSlotFor(z){if(z.boss)return 'boss';const t=z.type;return (t==='fast'|
 zsLoad();
 function zsScreenHTML(close,wep){const tg=(id,on)=>`<span class="tg ${on?'on':''}" data-t="${id}"></span>`;const VK=wep?'wsVol':'zsVol',TK=wep?'wsnd':'zsnd';
   return `${close}<h2>${wep?'ЗВУКИ ОРУЖИЯ':'ЗВУКИ ЗОМБИ'}</h2><p class="note">${wep?'Выберите свои звуки выстрелов для каждого вида оружия, а также перезарядки и взрывов. Для автоматов и пулемётов лучше короткий звук одного выстрела — игра проигрывает его на каждый выстрел.':'Выберите свои звуки с телефона для каждого вида зомби и для боссов. Длинные записи можно — игра берёт из них случайные кусочки.'} Файлы хранятся только на вашем устройстве. Где своего звука нет, играет встроенный.</p>
+  <label class="mb g" style="cursor:pointer">⚡ ДОБАВИТЬ ВСЕ ЗВУКИ СРАЗУ<input type="file" id="zsAuto" data-w="${wep?1:0}" accept="audio/*,.mp3,.m4a,.ogg,.wav" multiple style="display:none"></label><p class="note" style="margin-top:2px">Выберите сразу все файлы — игра сама разложит их по слотам по названию файла. Потом можно поправить вручную.</p>
   <div class="rows"><div class="row"><span>${wep?'Свои звуки оружия':'Свои звуки зомби'}</span>${tg(TK,SET[TK]!==false)}</div><div class="row"><span>Громкость</span><input type="range" id="zsVol" data-vk="${VK}" min="0" max="1.5" step="0.05" value="${SET[VK]!=null?SET[VK]:.8}"></div></div>
   ${(wep?WS_SLOTS:ZS_SLOTS).map(([k,n])=>`<h3 style="text-align:left">${n}</h3><div class="list">${(ZSND.list[k]||[]).map(t=>`<div class="item"><div class="ic">♪</div><div class="nm"><b>${esc(t.name)}</b></div><button class="buy s" data-zp="${k}|${t.id}">▶</button><button class="buy" style="background:#8a2a20" data-zd="${t.id}">✕</button></div>`).join('')}
     <label class="mb" style="cursor:pointer;margin:4px 0">＋ ДОБАВИТЬ<input type="file" data-za="${k}" accept="audio/*,.mp3,.m4a,.ogg,.wav" multiple style="display:none"></label></div>`).join('')}`}
-function zsScreenBind(){document.querySelectorAll('[data-za]').forEach(i=>i.onchange=async e=>{const f=[...(e.target.files||[])];if(!f.length)return;audioInit();const n=await zsAdd(i.dataset.za,f);toast('Добавлено звуков: '+n,'#8dff8a',1.5);showScreen(i.dataset.za[1]==='_'?'wsnd':'zsnd')});
+// разложить файлы по слотам по названию
+function zsGuess(name,wep){const n=name.toLowerCase();const has=r=>r.test(n);
+  if(wep){const rel=has(/perezar|reload|перезар|магазин|magazin/);const kind=has(/drob|shotgun|дроб/)?'shotgun':has(/pulem|machine|пулем|minigun/)?'mg':has(/snip|snaip|awp|снайп/)?'sniper':has(/pistol|glock|пистол|deagle/)?'pistol':has(/avtomat|kalash|kalash|ak-?47|rifle|автомат|калаш|m4/)?'rifle':null;
+    if(rel)return kind?'w_reload_'+(kind==='mg'?'mg':kind):'w_reload';if(has(/vzryv|explo|boom|взрыв|granat|грана|rpg|rocket/))return 'w_boom';if(has(/empty|pust|пуст|щелч|click/))return 'w_empty';
+    if(has(/sword|mech|меч|knife|нож|swing|udar|удар/))return 'w_melee';return 'w_'+(kind||'rifle')}
+  if(has(/tolp|crowd|horde|толп|орда/))return 'crowd';if(has(/rev|roar|рёв|рев|boss|босс/))return 'boss';if(has(/gorja|gorya|fire|burn|огн|горящ/))return 'fire';
+  if(has(/screech|vizg|визг|runner|fast|быстр/))return 'runner';if(has(/krik|scream|крик|yell|ори/))return 'scream';if(has(/death|smert|смерт|die|умир/))return 'death';return 'groan'}
+async function zsAuto(files,wep){const by={};for(const f of files){const s=zsGuess(f.name,wep);(by[s]||(by[s]=[])).push(f)}let n=0;for(const s in by)n+=await zsAdd(s,by[s]);
+  const names=(wep?WS_SLOTS:ZS_SLOTS);toast('Разложено звуков: '+n+' по '+Object.keys(by).length+' слотам','#8dff8a',2.5)}
+function zsScreenBind(){const au=$('zsAuto');if(au)au.onchange=async e=>{const f=[...(e.target.files||[])];if(!f.length)return;audioInit();await zsAuto(f,au.dataset.w==='1');showScreen(au.dataset.w==='1'?'wsnd':'zsnd')};document.querySelectorAll('[data-za]').forEach(i=>i.onchange=async e=>{const f=[...(e.target.files||[])];if(!f.length)return;audioInit();const n=await zsAdd(i.dataset.za,f);toast('Добавлено звуков: '+n,'#8dff8a',1.5);showScreen(i.dataset.za[1]==='_'?'wsnd':'zsnd')});
   document.querySelectorAll('[data-zd]').forEach(b=>b.onclick=async()=>{await zsDel(b.dataset.zd);showScreen($('scr').dataset.k)});
   document.querySelectorAll('[data-zp]').forEach(b=>b.onclick=async()=>{audioInit();const [slot,id]=b.dataset.zp.split('|');const buf=await zsBuf(id);if(!buf){toast('Не удалось открыть файл','#ff8a8a',1.5);return}
     const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;g.gain.value=slot[1]==='_'?(SET.wsVol!=null?SET.wsVol:.8):(SET.zsVol!=null?SET.zsVol:.8);s.connect(g);g.connect(MASTER);s.start(0,0,Math.min(buf.duration,5))});
@@ -1074,7 +1101,7 @@ const maxArmor=()=>100+(P.upg.armor||0)*20+(P.bonusArmor||0);
 Object.defineProperty(P,'maxArmor',{get:maxArmor,set(v){P.bonusArmor=(P.bonusArmor||0)+(v-maxArmor())}});
 const xpNeed=l=>Math.round(120*Math.pow(l,1.45));
 function giveWeapon(id,silent){if(!P.owned[id]){const w=WBY[id];P.owned[id]={ammo:magOf(w),res:Math.round(w.res*.5)};if(!silent)toast('Новое оружие: '+w.n,RAR[w.r].c)}else{const w=WBY[id];P.owned[id].res=Math.min(w.res,P.owned[id].res+w.mag*3)}}
-const magOf=w=>w.mel?0:Math.round(w.mag*(1+(P.upg.mag||0)*.1));
+const magOf=w=>w.mel?0:Math.round(w.mag*(1+(P.upg.mag||0)*.1)*(1+((P.wlv&&P.wlv[w.id])||0)*.1));
 function refillAmmo(p,cur){for(const id in P.owned){if(cur&&id!==P.cur)continue;const w=WBY[id];if(!w.mel)P.owned[id].res=w.res}}
 // ---------- столкновения ----------
 function solidAt(x,y,z){const b=getBlock(x,y,z);return BT[b].solid}
@@ -1092,7 +1119,7 @@ const INP={mx:0,my:0,lx:0,ly:0,fire:false,aim:false,jump:false,sprint:false,crou
 // ---------- оружие ----------
 const WS={cd:0,reload:0,swing:0,recoil:0,spin:0,model:null,modelId:'',flash:null,aimK:0,firing:false,burstHeld:false};
 function curW(){return WBY[P.cur]}
-function dmgMul(){return (1+(P.upg.dmg||0)*.1)*(1+gearStats().dmg)}
+function dmgMul(){const w=curW();return (1+(P.upg.dmg||0)*.1)*(1+gearStats().dmg)*(1+((P.wlv&&w&&P.wlv[w.id])||0)*.12)}
 function fireInterval(w){return 60/(w.rpm*(1+(P.upg.rate||0)*.06))}
 function reloadTime(w){return w.rel*(1-(P.upg.reload||0)*.07)}
 function critRoll(){const ch=.08+(P.upg.crit||0)*.02;return Math.random()<ch?1.6+(P.upg.crit||0)*.15:1}
@@ -1361,21 +1388,21 @@ function missionTarget(m){if(m.poi!=null)return POI[m.poi];if(m.t==='boss'){cons
 const SAVEKEY='crafterzone_save_v1';
 function saveGame(){try{const ed={};let n=0;for(const [k,m] of EDITS_BY_CHUNK){const a=[];for(const [kk,id] of m){a.push(kk+':'+id);n++}ed[k]=a;if(n>30000)break}
   const data={v:1,t:Date.now(),pos:[P.pos.x,P.pos.y,P.pos.z],yaw:P.yaw,hp:P.hp,armor:P.armor,coins:P.coins,xp:P.xp,level:P.level,inv:P.inv,items:P.items,owned:P.owned,cur:P.cur,upg:P.upg,kills:P.kills,bossKilled:P.bossKilled,mis:P.mis,bonusArmor:P.bonusArmor||0,stats:P.stats,
-    marks:P.marks||[],res:P.res||{},gear:P.gear||{},picks:P.picks||{wood:1},time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
+    marks:P.marks||[],res:P.res||{},gear:P.gear||{},picks:P.picks||{wood:1},wlv:P.wlv||{},time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
   localStorage.setItem(SAVEKEY,JSON.stringify(data));GAME.lastSave=Date.now()}catch(e){logErr('save '+e.message)}}
 function hasSave(){try{return !!localStorage.getItem(SAVEKEY)}catch(e){return false}}
 function loadGame(){const s=JSON.parse(localStorage.getItem(SAVEKEY));P.pos.set(...s.pos);P.yaw=s.yaw||0;P.hp=s.hp;P.armor=s.armor||0;P.coins=s.coins;P.xp=s.xp;P.level=s.level;P.inv=s.inv;P.items=s.items||[];P.owned=s.owned;P.cur=s.cur;P.upg=s.upg||{};P.kills=s.kills||0;
-  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};P.marks=s.marks||[];P.res=s.res||{};P.gear=s.gear||{};P.picks=s.picks||{wood:1};GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
+  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};P.marks=s.marks||[];P.res=s.res||{};P.gear=s.gear||{};P.picks=s.picks||{wood:1};P.wlv=s.wlv||{};GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
   EDITS_BY_CHUNK.clear();for(const k in s.edits||{}){const m=new Map();for(const e of s.edits[k]){const i=e.lastIndexOf(':');m.set(e.slice(0,i),+e.slice(i+1))}EDITS_BY_CHUNK.set(k,m)}
   initVehicles((s.veh||[]).filter(v=>v.hp>0).map(v=>v))}
 function newGame(){P.pos.set(.5,SEA+5,4.5);P.yaw=Math.PI;P.pitch=0;P.hp=100;P.armor=0;P.coins=150;P.xp=0;P.level=1;P.inv={med:3,grenade:2};P.items=[];P.owned={};P.upg={};P.kills=0;P.bossKilled={};P.mis={idx:0,active:[],done:0};P.bonusArmor=0;P.visited={};P.marks=[];P.stats={zk:0,chests:0,dist:0};
-  giveWeapon('glock',true);giveWeapon('sword',true);P.cur='glock';GAME.time=DAYLEN*.3;P.res={};P.gear={};P.picks={wood:1};OPENED.clear();EDITS_BY_CHUNK.clear();initVehicles(null)}
+  giveWeapon('glock',true);giveWeapon('sword',true);P.cur='glock';GAME.time=DAYLEN*.3;P.res={};P.gear={};P.picks={wood:1};P.wlv={};OPENED.clear();EDITS_BY_CHUNK.clear();initVehicles(null)}
 
 // ======================= ДОБЫЧА РЕСУРСОВ И СТРОИТЕЛЬСТВО =======================
 // Режим стройки: огонь — копать блок в прицеле, «Поставить» — поставить выбранный блок.
 const BUILD={on:false,sel:0,tgt:null,prog:0,key:'',hl:null,ghost:null};
 // что выпадает при добыче
-const DROP={[B.GRASS]:B.DIRT,[B.STONE]:B.COBBLE,[B.SNOW]:B.DIRT,[B.ORE]:B.ORE,[B.LEAVES]:B.LEAVES,[B.GLASS]:B.GLASS};
+const DROP={[B.DOORX]:B.DOORZ,[B.DOORXO]:B.DOORZ,[B.DOORZO]:B.DOORZ,[B.WINX]:B.WINZ,[B.WINXO]:B.WINZ,[B.WINZO]:B.WINZ,[B.GRASS]:B.DIRT,[B.STONE]:B.COBBLE,[B.SNOW]:B.DIRT,[B.ORE]:B.ORE,[B.LEAVES]:B.LEAVES,[B.GLASS]:B.GLASS};
 const NO_MINE=new Set([B.BEDROCK,B.BUNKER,B.CHEST,B.WATER,B.LAVA,B.AIR]);
 function mineTime(b){const h=BT[b].hard||1;return (b===B.LEAVES||b===B.GLASS?.25:.3+h*.32)/(pickOf().spd*(1+gearStats().mine))}
 function resList(){P.res=P.res||{};return Object.keys(P.res).map(Number).filter(id=>P.res[id]>0).sort((a,b)=>a-b)}
@@ -1385,7 +1412,7 @@ function toggleBuild(on){BUILD.on=on!=null?on:!BUILD.on;buildInit();document.bod
   if(!BUILD.on){BUILD.hl.visible=false;BUILD.ghost.visible=false;$('mineRing').style.display='none'}
   toast(BUILD.on?'Режим стройки: огонь — копать, «Поставить» — строить':'Режим стройки выключен','#ffd23a',1.6);hudBlocks();applyLayout()}
 // куда смотрит прицел: блок и соседняя клетка для установки
-function buildTarget(){const o=eyePos().clone(),d=camDir(0);const h=rayBlocks(o,d,5.5);if(!h)return null;
+function buildTarget(){const o=eyePos().clone(),d=camDir(0);let h=rayBlocks(o,d,5.5);const pd=panelLook(5.5);if(pd&&(!h||pd.t<h.t))h={x:pd.x,y:pd.y,z:pd.z,b:pd.b,t:pd.t,face:-1};if(!h)return null;
   const ax=h.face,s=ax===0?Math.sign(d.x):ax===1?Math.sign(d.y):Math.sign(d.z);const p=[h.x,h.y,h.z];if(ax>=0)p[ax]-=s;return {x:h.x,y:h.y,z:h.z,b:h.b,px:p[0],py:p[1],pz:p[2]}}
 function buildTick(dt){if(!BUILD.on||GAME.state!=='play'||P.veh){if(BUILD.hl){BUILD.hl.visible=false;BUILD.ghost.visible=false}return}
   const t=buildTarget();BUILD.tgt=t;BUILD.hl.visible=!!t;if(t)BUILD.hl.position.set(t.x+.5,t.y+.5,t.z+.5);
@@ -1396,7 +1423,7 @@ function buildTick(dt){if(!BUILD.on||GAME.state!=='play'||P.veh){if(BUILD.hl){BU
     ring.style.display='block';ring.style.setProperty('--p',Math.min(1,BUILD.prog/need)*360+'deg');
     if(BUILD.prog>=need){mineBlock(t);BUILD.prog=0;BUILD.key=''}}
   else{BUILD.prog=0;BUILD.key='';ring.style.display='none';if(INP.fire&&t&&NO_MINE.has(t.b)&&t.b!==B.CHEST&&!BUILD.warn){BUILD.warn=1;toast('Этот блок не добыть','#ff8a8a',1);setTimeout(()=>BUILD.warn=0,1500)}}}
-function mineBlock(t){const id=DROP[t.b]!=null?DROP[t.b]:t.b;setBlock(t.x,t.y,t.z,B.AIR);SND.hit();
+function mineBlock(t){const id=DROP[t.b]!=null?DROP[t.b]:t.b;setBlock(t.x,t.y,t.z,B.AIR);SND.hit();if(BT[t.b].door){for(const dy of [1,-1])if(BT[getBlock(t.x,t.y+dy,t.z)].door)setBlock(t.x,t.y+dy,t.z,B.AIR)}
   for(let i=0;i<10;i++)spawnPart(new V3(t.x+.5,t.y+.5,t.z+.5),new V3((Math.random()-.5)*5,Math.random()*4,(Math.random()-.5)*5),0x8a7a5a,.5,.15);
   P.res=P.res||{};const gain=t.b===B.LEAVES&&Math.random()<.5?0:1;if(gain){P.res[id]=(P.res[id]||0)+1}
   // над выбитым блоком висел ли блок лестницы — уберём тоже
@@ -1409,6 +1436,9 @@ function canPlace(x,y,z){const b=getBlock(x,y,z);if(b!==B.AIR&&b!==B.WATER)retur
 function placeBlock(){if(!BUILD.on){toggleBuild(true);return}const ids=resList();if(!ids.length){toast('Нет блоков — сначала накопайте','#ff8a8a',1.4);return}
   const id=ids[Math.min(BUILD.sel,ids.length-1)],t=BUILD.tgt||buildTarget();if(!t){toast('Наведите прицел на блок рядом','#ff8a8a',1.2);return}
   if(!canPlace(t.px,t.py,t.pz)){toast('Сюда не поставить','#ff8a8a',1);return}
+  const d=camDir(0),alongZ=Math.abs(d.z)>Math.abs(d.x);
+  if(id===B.DOORZ){if(!canPlace(t.px,t.py+1,t.pz)){toast('Для двери нужно 2 блока в высоту','#ff8a8a',1.2);return}const di=alongZ?B.DOORZ:B.DOORX;setBlock(t.px,t.py,t.pz,di);setBlock(t.px,t.py+1,t.pz,di);P.res[id]--;SND.chest();hudBlocks();return}
+  if(id===B.WINZ){setBlock(t.px,t.py,t.pz,alongZ?B.WINZ:B.WINX);P.res[id]--;SND.hit();hudBlocks();return}
   setBlock(t.px,t.py,t.pz,id);P.res[id]--;SND.step&&SND.step();WS.swing=.15;hudBlocks()}
 function flyText(s){const e=document.createElement('div');e.className='fly';e.textContent=s;$('hud').appendChild(e);setTimeout(()=>e.remove(),900)}
 // панель блоков
@@ -1417,6 +1447,15 @@ const ICONS={};
 function hudBlocks(){const el=$('hBlocks');if(!el)return;const ids=resList();if(BUILD.sel>=ids.length)BUILD.sel=Math.max(0,ids.length-1);
   el.innerHTML=ids.length?ids.map((id,i)=>`<div class="blk ${i===BUILD.sel?'on':''}" data-bi="${i}" title="${BT[id].name}"><img src="${ICONS[id]||(ICONS[id]=tileIcon(id))}"><b>${P.res[id]}</b></div>`).join(''):'<div class="blkE">Накопайте блоки: включите ⛏ и держите огонь на блоке</div>';
   el.querySelectorAll('[data-bi]').forEach(b=>b.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;e.stopPropagation();e.preventDefault();BUILD.sel=+b.dataset.bi;hudBlocks();const ids2=resList();toast(BT[ids2[BUILD.sel]].name,'#ffd23a',.8)},true))}
+
+// двери и окна: открыть/закрыть кнопкой «Действие»
+function panelLook(maxD){const o=eyePos(),d=camDir(0);for(let s=.3;s<=(maxD||3.2);s+=.1){const x=Math.floor(o.x+d.x*s),y=Math.floor(o.y+d.y*s),z=Math.floor(o.z+d.z*s),b=getBlock(x,y,z);
+  if(BT[b]&&BT[b].panel)return {x,y,z,b,t:s};if(BT[b]&&BT[b].solid&&!BT[b].transp)return null}return null}
+function toggleDoor(p){const nb=OPEN_OF[p.b];if(nb==null)return false;const ys=[p.y];if(BT[p.b].door){if(BT[getBlock(p.x,p.y+1,p.z)].door)ys.push(p.y+1);if(BT[getBlock(p.x,p.y-1,p.z)].door)ys.push(p.y-1)}
+  const opening=!BT[p.b].solid?false:true;
+  // закрыть нельзя, если внутри стоит игрок
+  if(!opening){const r=.3;for(const y of ys)if(p.x+1>P.pos.x-r&&p.x<P.pos.x+r&&p.z+1>P.pos.z-r&&p.z<P.pos.z+r&&y+1>P.pos.y&&y<P.pos.y+1.8){toast('Отойдите из проёма','#ff8a8a',1);return true}}
+  for(const y of ys){const b=getBlock(p.x,y,p.z);if(OPEN_OF[b]!=null)setBlock(p.x,y,p.z,OPEN_OF[b])}SND.chest();return true}
 
 // ======================= СНАРЯЖЕНИЕ: кирки и трофеи боссов, влияющие на характеристики =======================
 // кирки: скорость копки; крафт из добытых блоков
@@ -1455,6 +1494,51 @@ function gearBind(){const b=$('scrBody');const re=()=>showScreen('inv',{tab:'gea
   b.querySelectorAll('[data-gcr]').forEach(e=>e.onclick=()=>{craftPick(e.dataset.gcr);re()});
   b.querySelectorAll('[data-gt]').forEach(e=>e.onclick=()=>{const it=e.dataset.gt;let i=P.gear.t.indexOf(null);if(i<0)i=1;P.gear.t[i]=it;if(P.hp>maxHp())P.hp=maxHp();SND.buy();hudBars();re()});
   b.querySelectorAll('[data-gun]').forEach(e=>e.onclick=()=>{P.gear.t[+e.dataset.gun]=null;if(P.hp>maxHp())P.hp=maxHp();hudBars();re()})}
+
+// ======================= СТАНКИ УЛУЧШЕНИЯ И РЮКЗАК =======================
+const WLV_MAX=5;
+const wLv=id=>(P.wlv&&P.wlv[id])||0;
+function wlvCost(w,lv){const coins=Math.round(120*(lv+1)*(1+w.r*.6));const blocks=lv<2?{[B.COBBLE]:6+lv*4}:lv<4?{[B.ORE]:4+lv*2,[B.COBBLE]:6}:{[B.METAL]:4,[B.ORE]:8};return {coins,blocks}}
+function hasRes(bl){P.res=P.res||{};for(const id in bl)if((P.res[id]||0)<bl[id])return false;return true}
+function payRes(bl){for(const id in bl)P.res[id]-=bl[id]}
+function costHTML(bl,coins){const r=P.res||{};return (coins?`<span style="color:${P.coins>=coins?'#9ef07a':'#ff8a8a'}">● ${coins.toLocaleString('ru-RU')}</span> · `:'')+Object.entries(bl).map(([id,n])=>`<span style="color:${(r[id]||0)>=n?'#9ef07a':'#ff8a8a'}">${BT[+id].name} ${(r[id]||0)}/${n}</span>`).join(' · ')}
+const addRes=(id,n)=>{P.res=P.res||{};P.res[id]=(P.res[id]||0)+n;hudBlocks()};
+const CRAFTS=[
+  {id:'door',n:'Дверь (открывается)',ic:'🚪',bl:{[B.PLANKS]:4},coins:0,give:()=>addRes(B.DOORZ,1)},
+  {id:'win',n:'Окно (открывается)',ic:'🪟',bl:{[B.GLASS]:2,[B.PLANKS]:1},coins:0,give:()=>addRes(B.WINZ,1)},
+  {id:'glass',n:'Стекло ×2',ic:'◻',bl:{[B.SAND]:3},coins:0,give:()=>addRes(B.GLASS,2)},
+  {id:'planks',n:'Доски ×4',ic:'▤',bl:{[B.LOG]:1},coins:0,give:()=>addRes(B.PLANKS,4)},
+  {id:'med',n:'Аптечка',ic:'✚',bl:{[B.LEAVES]:4},coins:40,give:()=>{P.inv.med++}},
+  {id:'gren',n:'Граната',ic:'💣',bl:{[B.ORE]:2,[B.COBBLE]:2},coins:30,give:()=>{P.inv.grenade++}},
+  {id:'armor',n:'Бронепластина (+50 брони)',ic:'🛡',bl:{[B.METAL]:2,[B.CONCRETE]:4},coins:60,give:()=>{P.armor=Math.min(P.maxArmor,P.armor+50)}},
+  {id:'ammo',n:'Патроны ко всему оружию',ic:'▮',bl:{[B.ORE]:3},coins:50,give:()=>{for(const id in P.owned){const w=WBY[id];if(!w.mel)P.owned[id].res=Math.min(w.res*2,P.owned[id].res+magOf(w)*3)}}}];
+function nearBench(){for(const b of BENCHES){if(Math.abs(b.x+.5-P.pos.x)<3.2&&Math.abs(b.z+.5-P.pos.z)<3.2&&Math.abs(b.y-P.pos.y)<3&&getBlock(b.x,b.y,b.z)===B.BENCH)return b}return null}
+function benchHTML(close){const w=curW(),lv=wLv(w.id);let up='';
+  if(w.mel&&false){}else if(lv>=WLV_MAX)up=`<div class="item"><div class="ic">★</div><div class="nm"><b>${w.n} — уровень ${lv}/${WLV_MAX}</b><small>Максимум: урон +${lv*12}%, магазин +${lv*10}%</small></div><span class="tag">МАКС</span></div>`;
+  else{const c=wlvCost(w,lv),ok=P.coins>=c.coins&&hasRes(c.blocks);up=`<div class="item" style="border-color:${RAR[w.r].c}"><div class="ic">⚒</div><div class="nm"><b style="color:${RAR[w.r].c}">${w.n} — уровень ${lv} → ${lv+1}</b><small>урон +${(lv+1)*12}%${w.mel?'':', магазин +'+(lv+1)*10+'%'} · нужно: ${costHTML(c.blocks,c.coins)}</small></div><button class="buy ${ok?'s':''}" ${ok?'':'disabled style="opacity:.45"'} id="bUpW">УЛУЧШИТЬ</button></div>`}
+  return `${close}<h2>⚒ СТАНОК</h2><p class="note">Улучшайте оружие и создавайте вещи из добытых блоков. Блоки копаются в режиме ⛏.</p>
+  <h3>Улучшить оружие в руках</h3><div class="list">${up}</div>
+  <h3>Кирки</h3><div class="list">${PICKS.map(p=>{const have=P.picks[p.id];return `<div class="item"><div class="ic">⛏</div><div class="nm"><b>${p.n}</b><small>копка ×${p.spd}${p.dmg?' · урон +'+Math.round(p.dmg*100)+'%':''}${have?'':' · нужно: '+costHTML(p.cost)}</small></div>${have?(P.gear.pick===p.id?'<span class="tag">В РУКАХ</span>':`<button class="buy s" data-bpk="${p.id}">ВЗЯТЬ</button>`):`<button class="buy ${canCraft(p)?'s':''}" ${canCraft(p)?'':'disabled style="opacity:.45"'} data-bcr="${p.id}">СОЗДАТЬ</button>`}</div>`}).join('')}</div>
+  <h3>Создать</h3><div class="list">${CRAFTS.map(c=>{const ok=P.coins>=c.coins&&hasRes(c.bl);return `<div class="item"><div class="ic">${c.ic}</div><div class="nm"><b>${c.n}</b><small>нужно: ${costHTML(c.bl,c.coins)}</small></div><button class="buy ${ok?'s':''}" ${ok?'':'disabled style="opacity:.45"'} data-bc="${c.id}">СОЗДАТЬ</button></div>`}).join('')}</div>`}
+function benchBind(){const b=$('scrBody'),re=()=>showScreen('bench');
+  const u=$('bUpW');if(u)u.onclick=()=>{const w=curW(),lv=wLv(w.id),c=wlvCost(w,lv);if(lv>=WLV_MAX||P.coins<c.coins||!hasRes(c.blocks))return;P.coins-=c.coins;payRes(c.blocks);P.wlv=P.wlv||{};P.wlv[w.id]=lv+1;SND.level();toast(w.n+': уровень '+(lv+1),'#ffd23a',2);hudAll();saveGame();re()};
+  b.querySelectorAll('[data-bcr]').forEach(e=>e.onclick=()=>{craftPick(e.dataset.bcr);re()});b.querySelectorAll('[data-bpk]').forEach(e=>e.onclick=()=>{P.gear.pick=e.dataset.bpk;SND.buy();if(BUILD.on)setPickModel();re()});
+  b.querySelectorAll('[data-bc]').forEach(e=>e.onclick=()=>{const c=CRAFTS.find(x=>x.id===e.dataset.bc);if(!c||P.coins<c.coins||!hasRes(c.bl))return;P.coins-=c.coins;payRes(c.bl);c.give();SND.buy();toast('Создано: '+c.n,'#8dff8a',1.5);hudAll();re()})}
+// ---------- рюкзак: всё, что есть, и выбор ----------
+function bagHTML(close){const cell=(ic,name,cnt,attr,on,col)=>`<div class="bcell ${on?'on':''}" ${attr} style="${col?'border-color:'+col:''}"><div class="bic">${ic}</div><div class="bn">${name}</div>${cnt!=null?`<b class="bct">${cnt}</b>`:''}</div>`;
+  const ids=Object.keys(P.owned).sort((a,b)=>W.indexOf(WBY[a])-W.indexOf(WBY[b]));const res=resList();gearInit();
+  return `${close}<h2>🎒 РЮКЗАК</h2><p class="note">Нажмите на вещь, чтобы взять её в руки, выбрать или использовать.</p>
+  <h3>Оружие</h3><div class="bgrid">${ids.map(id=>{const w=WBY[id],o=P.owned[id],lv=wLv(id);return cell(w.mel?'🗡':'🔫',w.n+(lv?' ★'+lv:''),w.mel?null:o.ammo+'/'+o.res,`data-bw="${id}"`,P.cur===id&&!BUILD.on,RAR[w.r].c)}).join('')}</div>
+  <h3>Инструменты</h3><div class="bgrid">${PICKS.filter(p=>P.picks[p.id]).map(p=>cell('⛏',p.n,null,`data-bp="${p.id}"`,BUILD.on&&P.gear.pick===p.id)).join('')}</div>
+  <h3>Расходники</h3><div class="bgrid">${cell('✚','Аптечка',P.inv.med,'data-bu="med"')}${cell('💣','Граната',P.inv.grenade,'data-bu="gren"')}${cell('🛡','Броня',Math.ceil(P.armor)+'/'+P.maxArmor,'')}</div>
+  <h3>Блоки</h3>${res.length?`<div class="bgrid">${res.map((id,i)=>cell(`<img src="${ICONS[id]||(ICONS[id]=tileIcon(id))}">`,BT[id].name,P.res[id],`data-bb="${i}"`,BUILD.on&&BUILD.sel===i)).join('')}</div>`:'<p class="note">Пусто — включите ⛏ и копайте.</p>'}
+  ${P.items.length?`<h3>Трофеи</h3><div class="bgrid">${[...new Set(P.items)].map(it=>cell('🏆',esc(it),null,`data-bt="${esc(it)}"`,P.gear.t.includes(it))).join('')}</div>`:''}`}
+function bagBind(){const b=$('scrBody'),re=()=>showScreen('bag');
+  b.querySelectorAll('[data-bw]').forEach(e=>e.onclick=()=>{if(BUILD.on)toggleBuild(false);equip(e.dataset.bw);SND.buy();re()});
+  b.querySelectorAll('[data-bp]').forEach(e=>e.onclick=()=>{P.gear.pick=e.dataset.bp;if(!BUILD.on)toggleBuild(true);else setPickModel();re()});
+  b.querySelectorAll('[data-bb]').forEach(e=>e.onclick=()=>{BUILD.sel=+e.dataset.bb;if(!BUILD.on)toggleBuild(true);hudBlocks();re()});
+  b.querySelectorAll('[data-bu]').forEach(e=>e.onclick=()=>{if(e.dataset.bu==='med'){const s=GAME.state;GAME.state='play';useMed();GAME.state=s}else{toast('Граната бросается кнопкой 💣 в игре','#aab4dd',1.5)}re()});
+  b.querySelectorAll('[data-bt]').forEach(e=>e.onclick=()=>{const it=e.dataset.bt,i=P.gear.t.indexOf(it);if(i>=0)P.gear.t[i]=null;else{let j=P.gear.t.indexOf(null);if(j<0)j=1;P.gear.t[j]=it}if(P.hp>maxHp())P.hp=maxHp();hudBars();re()})}
 
 // ======================= ЗАПУСК, ЦИКЛ, КАМЕРА, УПРАВЛЕНИЕ, ИНТЕРФЕЙС =======================
 const $=id=>document.getElementById(id);
@@ -1547,10 +1631,11 @@ function updateCamera(dt){
 // ---------- взаимодействие ----------
 function tpGun(){const u=tpModel.userData;if(u.gun)u.aR.remove(u.gun);const g=weaponModel(curW());g.traverse(o=>{if(o.isMesh){o.renderOrder=0}});g.scale.setScalar(1.6);g.rotation.x=-Math.PI/2;g.position.set(0,-.72,.06);u.aR.add(g);u.gun=g;u.gunId=P.cur}
 function interact(){if(GAME.state!=='play')return;if(P.veh){exitVehicle();return}
+  {const pd=panelLook(3.2);if(pd&&toggleDoor(pd))return}{const bn=nearBench();if(bn){showScreen('bench');return}}
   for(const v of VEHS){if(v.dead||!v.placed)continue;if(v.pos.distanceTo(P.pos)<Math.max(3,VT[v.t].l*.6)){enterVehicle(v);return}}
-  const c=nearChest();if(c){openChest(c);return}toast('Рядом нет транспорта или сундука','#aab4dd',1)}
+  const c=nearChest();if(c){openChest(c);return}toast('Рядом нет транспорта, сундука, двери или станка','#aab4dd',1)}
 function useMed(){if(P.inv.med<=0){toast('Нет аптечек','#ff8a8a',1);return}if(P.hp>=maxHp()){toast('Здоровье полное','#aab4dd',1);return}P.inv.med--;P.hp=Math.min(maxHp(),P.hp+60);P.poison=0;P.burn=0;SND.buy();hudAll()}
-function interactHint(){if(P.veh)return 'ВЫЙТИ';for(const v of VEHS){if(v.dead||!v.placed)continue;if(v.pos.distanceTo(P.pos)<Math.max(3,VT[v.t].l*.6))return 'СЕСТЬ';}if(nearChest())return 'ОТКРЫТЬ';return ''}
+function interactHint(){if(P.veh)return 'ВЫЙТИ';for(const v of VEHS){if(v.dead||!v.placed)continue;if(v.pos.distanceTo(P.pos)<Math.max(3,VT[v.t].l*.6))return 'СЕСТЬ';}if(nearChest())return 'ОТКРЫТЬ';const pd=panelLook(3.2);if(pd)return BT[pd.b].solid?'ОТКРЫТЬ':'ЗАКРЫТЬ';if(nearBench())return 'СТАНОК';return ''}
 // ---------- управление ----------
 function setupInput(){
   const cv=$('cv');const isTouch='ontouchstart' in window||navigator.maxTouchPoints>0;document.body.classList.toggle('touch',isTouch);
@@ -1588,7 +1673,7 @@ function setupInput(){
   bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
   $('mis').addEventListener('click',e=>{if(!e.target.closest('.misEye')||GAME.state==='edit')return;SET.misHide=!SET.misHide;saveSet();hudMissions()});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
-  for(const [id,scr] of [['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
+  for(const [id,scr] of [['tBag','bag'],['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&GAME.state==='play'){pauseGame();saveGame()}});
   window.__onPause=()=>{if(GAME.state==='play'){pauseGame()}saveGame()};
   window.__back=()=>{if($('scr').classList.contains('on')){closeScreen();return 'ok'}if(GAME.state==='play'){pauseGame();return 'ok'}if(GAME.state==='pause'){resumeGame();return 'ok'}return 'exit'};
@@ -1718,6 +1803,7 @@ function drawMinimap(){const c=$('mm'),g=c.getContext('2d'),S=c.width,RW=SET.mmR
   const R=(x,z)=>[(x-px)*ps,(z-pz)*ps],inR=(x,y,m)=>x*x+y*y<(S/2-(m||0))**2;
   g.font='bold '+Math.round(S/18)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
   for(const p of POI){const [x,y]=R(p.x,p.z);if(!inR(x,y,8))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);g.fillStyle='#fff';g.fillText(POI_ICON[p.type]||'•',0,0);g.restore()}
+  for(const b of BENCHES){const [x,y]=R(b.x,b.z);if(!inR(x,y,6))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);g.font='bold '+Math.round(S/20)+'px sans-serif';g.fillStyle='#ffd88a';g.fillText('⚒',0,0);g.restore()}
   for(const c of CHESTS){if(c.tag!=='supply'||OPENED.has(c.id))continue;const [x,y]=R(c.x,c.z);if(!inR(x,y,6))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);drawChestIco(g,0,0,S/34);g.restore()}
   for(const v of VEHS){if(v.dead||!v.placed||P.veh===v)continue;const [x,y]=R(v.pos.x,v.pos.z);if(!inR(x,y))continue;g.fillStyle='#8ad2ff';g.fillRect(x-3,y-3,6,6)}
   for(const mk of P.marks||[]){let [x,y]=R(mk.x,mk.z);const d=Math.hypot(x,y),lim=S/2-7;if(d>lim){x*=lim/d;y*=lim/d}g.fillStyle=mk.c;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(x,y+5);g.lineTo(x-5,y-4);g.lineTo(x+5,y-4);g.closePath();g.stroke();g.fill()}
@@ -1743,6 +1829,7 @@ function drawBigMap(cv){const g=cv.getContext('2d'),S=cv.width,H=cv.height,V=MAP
     g.fillStyle=dead?'#aaa':'#fff';g.fillText(nm,lx,ly+1);LBL.push(rc)}const POIo=POI.slice().sort((p1,p2)=>(P.visited[p2.name]?1:0)-(P.visited[p1.name]?1:0)||(p1.type==='gas')-(p2.type==='gas'));
   for(const p of POIo){const [x,y]=M(p.x,p.z);if(x<-50||y<-50||x>S+50||y>H+50)continue;g.font='bold '+Math.round(19+Math.min(12,zoom*2))+'px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(POI_ICON[p.type]||'•',x,y);g.fillText(POI_ICON[p.type]||'•',x,y);
     if(p.type!=='gas'||zoom>3){g.font='bold '+Math.round(15+Math.min(7,zoom))+'px sans-serif';const tw=g.measureText(p.name).width,fh=Math.round(15+Math.min(7,zoom)),rc=[x-tw/2-3,y+22-fh/2-2,tw+6,fh+4];if(LBL.some(q=>rc[0]<q[0]+q[2]&&q[0]<rc[0]+rc[2]&&rc[1]<q[1]+q[3]&&q[1]<rc[1]+rc[3]))continue;LBL.push(rc);g.lineWidth=4;g.strokeText(p.name,x,y+22);g.fillStyle=P.visited[p.name]?'#ffe08a':'#fff';g.fillText(p.name,x,y+22)}}
+  for(const b of BENCHES){const [x,y]=M(b.x,b.z);if(x<-10||y<-10||x>S+10||y>H+10)continue;g.font='bold 16px sans-serif';g.lineWidth=3;g.strokeStyle='#000';g.strokeText('⚒',x,y);g.fillStyle='#ffd88a';g.fillText('⚒',x,y)}
   for(const c of CHESTS){if(c.tag!=='supply'||OPENED.has(c.id))continue;const [x,y]=M(c.x,c.z);if(x<-10||y<-10||x>S+10||y>H+10)continue;drawChestIco(g,x,y,8)}
   for(const v of VEHS){if(v.dead)continue;const [x,y]=M(v.pos.x,v.pos.z);g.fillStyle='#8ad2ff';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)}
   if(zoom>4)for(const z of ZS){if(z.dead)continue;const [x,y]=M(z.pos.x,z.pos.z);g.fillStyle=z.boss?'#ff2a2a':'#e04040';g.fillRect(x-2,y-2,4,4)}
@@ -1799,7 +1886,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
     ids.map(id=>{const w=WBY[id],o=P.owned[id];return `<div class="item" style="border-color:${RAR[w.r].c}"><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${RAR[w.r].n} · ${wStats(w)}${w.mel?'':' · патроны '+o.ammo+'/'+o.res}</small></div>${P.cur===id?'<span class="tag">В РУКАХ</span>':`<button class="buy s" data-eq="${id}">ВЗЯТЬ</button>`}</div>`}).join('')+
     `</div>${P.items.length?`<h3>Трофеи боссов</h3><div class="stats">${P.items.map(i=>`<span>🏆 ${esc(i)}</span>`).join('')}</div>`:''}<p class="note">Оружие переключается кнопкой ⇄ (или колесом мыши, цифрами 1–9).</p>`}
   if(k==='arsenal'){h=`${close}<h2>АРСЕНАЛ</h2><p class="note">Всё оружие игры. Покупается в магазине, выпадает из сундуков и боссов.</p><div class="list">`+W.map(w=>`<div class="item" style="border-color:${RAR[w.r].c}"><div class="nm"><b style="color:${RAR[w.r].c}">${w.n}</b><small>${CATS[w.cat]} · ${RAR[w.r].n} · ${wStats(w)}</small></div><span class="tag">${P.owned[w.id]?'ЕСТЬ':'● '+w.$.toLocaleString('ru-RU')}</span></div>`).join('')+'</div>'}
-  if(k==='map')h=`${close}<div class="mapwrap"><canvas id="bigMap"></canvas><div class="mz"><button id="mzIn">+</button><button id="mzOut">−</button><button id="mzMe">⌖</button><button id="mzClr" title="Убрать все метки">⚑✕</button></div><div class="mlegend"><b>Коснитесь карты, чтобы поставить метку</b> — она появится на компасе вверху. Коснитесь метки, чтобы убрать. Двигайте карту пальцем, приближайте двумя пальцами или + и −. ⛺ убежища · ☠ боссы · ■ транспорт · <span style="color:#d89a4a">▬</span> сундуки с оружием · жёлтое — цели заданий</div></div>`;
+  if(k==='map')h=`${close}<div class="mapwrap"><canvas id="bigMap"></canvas><div class="mz"><button id="mzIn">+</button><button id="mzOut">−</button><button id="mzMe">⌖</button><button id="mzClr" title="Убрать все метки">⚑✕</button></div><div class="mlegend"><b>Коснитесь карты, чтобы поставить метку</b> — она появится на компасе вверху. Коснитесь метки, чтобы убрать. Двигайте карту пальцем, приближайте двумя пальцами или + и −. ⛺ убежища · ☠ боссы · <span style="color:#ffd88a">⚒</span> станки · ■ транспорт · <span style="color:#d89a4a">▬</span> сундуки с оружием · жёлтое — цели заданий</div></div>`;
   if(k==='missions')h=`${close}<h2>ЗАДАНИЯ</h2><p class="note">Выполнено: ${P.mis.done}. Задания не заканчиваются — после каждого появляется новое.</p><div class="list">`+P.mis.active.map(m=>`<div class="item"><div class="ic">${m.done?'✔':'!'}</div><div class="nm"><b>${esc(m.n)}</b><small>Прогресс ${Math.floor(m.prog)}/${m.need} · награда ● ${m.reward.coins} и ${m.reward.xp} опыта</small><div class="pbar"><i style="width:${Math.min(100,m.prog/m.need*100)}%"></i></div></div></div>`).join('')+`</div>
     <h3>Боссы</h3><div class="list">${Object.keys(BOSSES).map(id=>`<div class="item ${P.bossKilled[id]?'dim':''}"><div class="ic">☠</div><div class="nm"><b>${BOSSES[id].n}</b><small>${P.bossKilled[id]?'Повержен':'Здоровье '+BOSSES[id].hp.toLocaleString('ru-RU')+' · награда ● '+BOSSES[id].coin+', '+WBY[BOSSES[id].wep].n}</small></div></div>`).join('')}</div>`;
   if(k==='settings'){const tg=(id,on)=>`<span class="tg ${on?'on':''}" data-t="${id}"></span>`;
@@ -1823,6 +1910,8 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   if(k==='victory')h=`<h2 class="gold">ПОБЕДА!</h2><p class="note" style="font-size:15px">Зомби-Титан повержен! Мир всё ещё полон зомби — продолжайте исследовать, прокачиваться и выполнять задания.</p><button class="mb g" id="xClose">ПРОДОЛЖИТЬ</button>`;
   if(k==='skin')h=skScreenHTML(close);
   if(k==='zsnd')h=zsScreenHTML(close);
+  if(k==='bench')h=benchHTML(close);
+  if(k==='bag')h=bagHTML(close);
   if(k==='wsnd')h=zsScreenHTML(close,1);
   $('scrBody').innerHTML=h;
   const on=(id,f)=>{const e=$('scrBody').querySelector('#'+id);if(e)e.onclick=()=>{audioInit();f()}};
@@ -1842,7 +1931,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   b.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const t=e.dataset.t;SET[t]=t==='myMusic'?!(SET.myMusic!==false):(t==='autoReload'||t==='zsnd'||t==='wsnd')?SET[t]===false:!SET[t];musBtn();e.classList.toggle('on',(t==='autoReload'||t==='zsnd'||t==='wsnd')?SET[t]!==false:!!SET[t]);saveSet();if(t==='fps')$('fps').style.display=SET.fps?'':'none';if(t==='infAmmo'){hudAmmo();toast(SET.infAmmo?'Бесконечные патроны включены':'Бесконечные патроны выключены','#8dff8a',1.5)}audioInit()});
   b.querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{SET.quality=+e.dataset.q;saveSet();applyQuality();showScreen('settings')});
   const sens=b.querySelector('#sens');if(sens)sens.oninput=()=>{SET.sens=+sens.value;saveSet()};const fov=b.querySelector('#fov');if(fov)fov.oninput=()=>{SET.fov=+fov.value;camera.fov=SET.fov;camera.updateProjectionMatrix();saveSet()};
-  $('scrBody').classList.toggle('full',k==='map');$('scrBody').classList.toggle('wide',k==='skin');if(k==='skin')requestAnimationFrame(skScreenBind);if(k==='zsnd'||k==='wsnd')zsScreenBind();if(k==='inv'){document.querySelectorAll('[data-itab]').forEach(e=>e.onclick=()=>showScreen('inv',{tab:e.dataset.itab}));if(o.tab==='gear')gearBind()}if(k==='map')requestAnimationFrame(()=>setupBigMap($('bigMap')));if(k==='shop'||k==='inv')hudAll()}
+  $('scrBody').classList.toggle('full',k==='map');$('scrBody').classList.toggle('wide',k==='skin');if(k==='skin')requestAnimationFrame(skScreenBind);if(k==='zsnd'||k==='wsnd')zsScreenBind();if(k==='bench')benchBind();if(k==='bag')bagBind();if(k==='inv'){document.querySelectorAll('[data-itab]').forEach(e=>e.onclick=()=>showScreen('inv',{tab:e.dataset.itab}));if(o.tab==='gear')gearBind()}if(k==='map')requestAnimationFrame(()=>setupBigMap($('bigMap')));if(k==='shop'||k==='inv')hudAll()}
 function fbCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
 $('bNew').onclick=()=>{audioInit();if(hasSave()&&!confirm('Начать новую игру? Текущее сохранение будет заменено.'))return;localStorage.removeItem(SAVEKEY);startPlay(false)};
 $('bCont').onclick=()=>{audioInit();startPlay(true)};
@@ -1851,7 +1940,7 @@ $('bMSkin').onclick=()=>{audioInit();showScreen('skin')};$('bMWep').onclick=()=>
 window.onWeather=k=>{if(GAME.state==='play')toast({clear:'Погода прояснилась',rain:'Начинается дождь',fog:'Опускается туман',storm:'Надвигается гроза'}[k],'#aab4dd',2)};
 window.onThunder=()=>SND.thunder();
 $('fps').style.display=SET.fps?'':'none';
-if(/[?&]dbg/.test(location.search))window.__cz={setBlock,getBlock,BUILD,toggleBuild,placeBlock,B,P,ZS,AMMOS,dropAmmo,dropMed,killZombie,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
+if(/[?&]dbg/.test(location.search))window.__cz={setBlock,getBlock,BUILD,BENCHES,interact,panelLook,zsGuess,toggleBuild,placeBlock,B,P,ZS,AMMOS,dropAmmo,dropMed,killZombie,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
 try{init()}catch(e){logErr('init '+e.message);document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;display:grid;place-items:center;background:#000;color:#fff;padding:20px;text-align:center;z-index:99">Не удалось запустить 3D-графику на этом устройстве.<br>'+esc(e.message)+'</div>')}
 
 })();

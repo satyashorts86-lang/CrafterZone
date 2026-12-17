@@ -27,6 +27,10 @@ function makeAtlas(){
   tile(29,(x,y)=>rgb(170,210,245,(x===y||x===y+5?30:0)+(R()-.5)*10));tile(30,(x,y)=>rgb(160,120,70,(x<2||x>13||y<2||y>13||x===y||x===15-y?-45:0)+(R()-.5)*10));
   tile(31,()=>rgb(235,235,225,(R()-.5)*10));tile(32,(x,y)=>rgb(180,160,110,(y%5===0?-30:0)+(R()-.5)*16));tile(33,nz(45,48,58,14));
   tile(35,(x,y)=>{const rail=x===2||x===3||x===12||x===13,rung=(y%5===1||y%5===2)&&x>3&&x<12;return rail?rgb(120,82,44,x%2?-20:0):rung?rgb(150,105,58,y%5===2?-25:0):'rgba(0,0,0,0)'});
+  tile(36,(x,y)=>{if(x===0||y===0||x===15||y===15)return rgb(90,60,30);if((y===5||y===6)&&x>2&&x<12)return rgb(150,155,165,x===3?-40:0);if(x>=10&&x<=11&&y>=8&&y<=13)return rgb(110,70,35);if(y>=8&&y<=9&&x>=8&&x<=13)return rgb(120,125,135);return rgb(170,125,70,(y%4===0?-25:0)+(R()-.5)*12)});
+  tile(37,(x,y)=>{if(y<3)return rgb(170,125,70,(R()-.5)*12-10);if((x<3||x>12)&&y>2)return rgb(110,75,40,(R()-.5)*10);if(y>=6&&y<=9&&x>=5&&x<=10)return rgb(130,135,145,y===6?30:0);return y>12?rgb(90,60,30):'rgba(0,0,0,0)'});
+  tile(38,(x,y)=>{if(x===0||x===15||y===0||y===15)return rgb(90,58,28);if(x===12&&(y===8||y===9))return rgb(230,200,90);if(y<6&&x>2&&x<13&&y>1)return (x===7||x===8||y===3)?rgb(110,75,40):'rgba(170,215,240,.35)';return rgb(150,100,55,((x+y*2)%9===0?-18:0)+(y%8===7?-25:0)+(R()-.5)*10)});
+  tile(39,(x,y)=>{if(x<2||x>13||y<2||y>13)return rgb(120,80,42,(R()-.5)*10);if(x===7||x===8||y===7||y===8)return rgb(120,80,42);return (x+y===10||x+y===11)?'rgba(255,255,255,.6)':'rgba(170,215,240,.32)'});
   tile(34,(x,y)=>rgb(240,110,20,Math.sin(x*.8+y*.5)*30+(R()-.5)*30));
   const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.encoding=THREE.sRGBEncoding;return tex}
 
@@ -53,6 +57,10 @@ function buildChunkMesh(c){
   const tu=1/ATW,tv=1/ATH,e=.0015;
   for(let y=0;y<WH;y++)for(let z=0;z<CH;z++)for(let x=0;x<CH;x++){const id=d[idx(x,y,z)];if(!id)continue;const bt=BT[id];
     const g=id===B.WATER?G[2]:(bt.glow?G[3]:(bt.transp?G[1]:G[0]));
+    if(bt.panel){const T=.14,pp=bt.panel;let bx0=0,bx1=1,bz0=0,bz1=1;if(pp==='x'){bx0=.5-T/2;bx1=.5+T/2}else if(pp==='z'){bz0=.5-T/2;bz1=.5+T/2}else if(pp==='xo'){bz1=T}else{bx1=T}
+      const tile=bt.tiles[1],u0=(tile%ATW)*tu+e,v0=1-((tile/ATW|0)+1)*tv+e,u1=u0+tu-2*e,v1=v0+tv-2*e;
+      for(let f=0;f<6;f++){const F=FACES[f],base=g.p.length/3;for(let k=0;k<4;k++){const v=F.v[k];g.p.push(X0+x+(v[0]?bx1:bx0),y+v[1],Z0+z+(v[2]?bz1:bz0));g.c.push(F.s,F.s,F.s)}
+        g.u.push(u0,v0,u1,v0,u1,v1,u0,v1);g.i.push(base,base+1,base+2,base,base+2,base+3)}continue}
     if(bt.ladder){let f=-1;for(const k of [4,5,0,1]){const F=FACES[k];if(isSolid(get(x+F.d[0],y,z+F.d[2]))){f=k;break}}if(f<0)f=4;const F=FACES[f];
       const tile=bt.tiles[1],u0=(tile%ATW)*tu+e,v0=1-((tile/ATW|0)+1)*tv+e,u1=u0+tu-2*e,v1=v0+tv-2*e;const base=g.p.length/3;
       for(let k=0;k<4;k++){const v=F.v[k];g.p.push(X0+x+v[0]-F.d[0]*.07,y+v[1],Z0+z+v[2]-F.d[2]*.07);g.c.push(.9,.9,.9)}
