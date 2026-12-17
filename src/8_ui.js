@@ -48,7 +48,7 @@ function showScreen(k,o){o=o||{};const s=$('scr'),b=$('scrBody');if(GAME.state==
   if(k==='victory')h=`<h2 class="gold">ПОБЕДА!</h2><p class="note" style="font-size:15px">Зомби-Титан повержен! Мир всё ещё полон зомби — продолжайте исследовать, прокачиваться и выполнять задания.</p><button class="mb g" id="xClose">ПРОДОЛЖИТЬ</button>`;
   if(k==='skin')h=skScreenHTML(close);
   if(k==='zsnd')h=zsScreenHTML(close);
-  if(k==='bench')h=benchHTML(close);
+  if(k==='bench')h=benchHTML(close,o);
   if(k==='bag')h=bagHTML(close);
   if(k==='wsnd')h=zsScreenHTML(close,1);
   $('scrBody').innerHTML=h;
