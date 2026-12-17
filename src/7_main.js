@@ -261,16 +261,17 @@ function drawBigMap(cv){const g=cv.getContext('2d'),S=cv.width,H=cv.height,V=MAP
   if(MAPV.base)g.drawImage(MAPV.base.c,ox+(MAPV.base.cx-MAPV.base.span/2)*sc,oy+(MAPV.base.cz-MAPV.base.span/2)*sc,MAPV.base.span*sc,MAPV.base.span*sc);
   if(MAPV.img)g.drawImage(MAPV.img.c,ox+(MAPV.img.cx-MAPV.img.span/2)*sc,oy+(MAPV.img.cz-MAPV.img.span/2)*sc,MAPV.img.span*sc,MAPV.img.span*sc);
   const M=(x,z)=>[ox+x*sc,oy+z*sc];g.textAlign='center';g.textBaseline='middle';const zoom=1700/V.span;
-  for(const p of POI){const [x,y]=M(p.x,p.z);if(x<-50||y<-50||x>S+50||y>H+50)continue;g.font='bold '+Math.round(14+Math.min(10,zoom*2))+'px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(POI_ICON[p.type]||'•',x,y);g.fillText(POI_ICON[p.type]||'•',x,y);
-    if(p.type!=='gas'||zoom>3){g.font='bold '+Math.round(10+Math.min(6,zoom))+'px sans-serif';g.lineWidth=3;g.strokeText(p.name,x,y+16);g.fillStyle=P.visited[p.name]?'#ffe08a':'#fff';g.fillText(p.name,x,y+16)}}
-  for(const id in LAIRS){const L=LAIRS[id];const [x,y]=M(L.x,L.z);g.font='bold 16px sans-serif';g.fillStyle=P.bossKilled[id]?'#6a6a6a':'#ff4a4a';g.fillText('☠',x+14,y-10)}
+  const LBL=[];const POIo=POI.slice().sort((p1,p2)=>(P.visited[p2.name]?1:0)-(P.visited[p1.name]?1:0)||(p1.type==='gas')-(p2.type==='gas'));
+  for(const p of POIo){const [x,y]=M(p.x,p.z);if(x<-50||y<-50||x>S+50||y>H+50)continue;g.font='bold '+Math.round(19+Math.min(12,zoom*2))+'px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(POI_ICON[p.type]||'•',x,y);g.fillText(POI_ICON[p.type]||'•',x,y);
+    if(p.type!=='gas'||zoom>3){g.font='bold '+Math.round(15+Math.min(7,zoom))+'px sans-serif';const tw=g.measureText(p.name).width,fh=Math.round(15+Math.min(7,zoom)),rc=[x-tw/2-3,y+22-fh/2-2,tw+6,fh+4];if(LBL.some(q=>rc[0]<q[0]+q[2]&&q[0]<rc[0]+rc[2]&&rc[1]<q[1]+q[3]&&q[1]<rc[1]+rc[3]))continue;LBL.push(rc);g.lineWidth=4;g.strokeText(p.name,x,y+22);g.fillStyle=P.visited[p.name]?'#ffe08a':'#fff';g.fillText(p.name,x,y+22)}}
+  for(const id in LAIRS){const L=LAIRS[id];const [x,y]=M(L.x,L.z);g.font='bold 22px sans-serif';g.fillStyle=P.bossKilled[id]?'#6a6a6a':'#ff4a4a';g.fillText('☠',x+18,y-12)}
   for(const v of VEHS){if(v.dead)continue;const [x,y]=M(v.pos.x,v.pos.z);g.fillStyle='#8ad2ff';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)}
   if(zoom>4)for(const z of ZS){if(z.dead)continue;const [x,y]=M(z.pos.x,z.pos.z);g.fillStyle=z.boss?'#ff2a2a':'#e04040';g.fillRect(x-2,y-2,4,4)}
   for(const m of P.mis.active){const t=missionTarget(m);if(!t||m.done)continue;const [x,y]=M(t.x,t.z);g.strokeStyle='#ffd23a';g.lineWidth=3;g.beginPath();g.arc(x,y,12,0,7);g.stroke()}
-  (P.marks||[]).forEach((mk,i)=>{const [x,y]=M(mk.x,mk.z);g.strokeStyle='#000';g.lineWidth=2;g.fillStyle=mk.c;g.fillRect(x-1,y-22,3,22);g.beginPath();g.moveTo(x+2,y-22);g.lineTo(x+16,y-16);g.lineTo(x+2,y-10);g.closePath();g.stroke();g.fill();g.font='bold 11px sans-serif';g.fillStyle='#fff';g.strokeText(String(i+1),x+8,y-16);g.fillText(String(i+1),x+8,y-16)});
+  (P.marks||[]).forEach((mk,i)=>{const [x,y]=M(mk.x,mk.z);g.strokeStyle='#000';g.lineWidth=2;g.fillStyle=mk.c;g.fillRect(x-1,y-22,3,22);g.beginPath();g.moveTo(x+2,y-22);g.lineTo(x+16,y-16);g.lineTo(x+2,y-10);g.closePath();g.stroke();g.fill();g.font='bold 15px sans-serif';g.fillStyle='#fff';g.strokeText(String(i+1),x+8,y-16);g.fillText(String(i+1),x+8,y-16)});
   const [px,py]=M(P.pos.x,P.pos.z);g.save();g.translate(px,py);g.rotate(-P.yaw);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-11);g.lineTo(-7,7);g.lineTo(7,7);g.closePath();g.stroke();g.fill();g.restore();
   // масштабная линейка
-  const bl=V.span>800?200:V.span>300?100:V.span>120?50:20;g.fillStyle='#fff';g.fillRect(12,H-18,bl*sc,4);g.font='bold 12px sans-serif';g.textAlign='left';g.fillText(bl+' бл.',12,H-28)}
+  const bl=V.span>800?200:V.span>300?100:V.span>120?50:20;g.fillStyle='#fff';g.fillRect(12,H-18,bl*sc,4);g.font='bold 16px sans-serif';g.textAlign='left';g.fillText(bl+' бл.',12,H-28)}
 function mapRefine(cv){clearTimeout(MAPV.timer);MAPV.timer=setTimeout(()=>{if(!document.body.contains(cv))return;if(MAPV.span>=1600&&MAPV.base){MAPV.img=null;drawBigMap(cv);return}
   MAPV.img=mapTerrain({cx:MAPV.cx,cz:MAPV.cz,span:MAPV.span*1.25},Math.min(220,Math.round(Math.min(cv.width,cv.height)/3)));drawBigMap(cv)},140)}
 function setupBigMap(cv){const r=cv.getBoundingClientRect();const d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
