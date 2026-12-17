@@ -52,7 +52,7 @@ body:not(.touch) #touchZone{pointer-events:none}
 .tb{display:flex;gap:6px;pointer-events:auto}
 .tb button{width:40px;height:40px;background:rgba(0,0,0,.5);border:2px solid #000;font:700 18px var(--px);display:grid;place-items:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.15)}
 .tb button:active{background:rgba(255,255,255,.2)}
-#mmWrap{text-align:center}
+#mmWrap{text-align:center}#mm{pointer-events:auto;touch-action:none}#mmWrap{display:flex;align-items:flex-start;gap:5px}#mmBtns{display:flex;flex-direction:column;gap:5px;order:-1}.mmB{pointer-events:auto;touch-action:none;width:26px;height:26px;border-radius:50%;background:rgba(20,24,32,.6);border:2px solid rgba(255,255,255,.75);color:#fff;font:700 15px/22px sans-serif;text-align:center}body.editing .mmB{pointer-events:none}
 #compass{width:min(300px,32vw);text-align:center}#cmp{width:100%;height:30px;display:block;background:linear-gradient(90deg,transparent,rgba(0,0,0,.45) 15%,rgba(0,0,0,.45) 85%,transparent)}
 #cmpInfo{font:700 10px var(--px);text-shadow:0 1px 0 #000;opacity:.9;white-space:nowrap;overflow:hidden}
 #mm{width:84px;height:84px;border-radius:50%;border:3px solid #000;box-shadow:0 0 0 2px rgba(255,255,255,.25);display:block}
@@ -159,7 +159,7 @@ textarea{width:100%;height:170px;background:#0b0f16;color:#fff;border:2px solid 
   <div class="coinbox edp" id="hCoinBox"><span id="hCoins">0</span></div>
   <div id="compass" class="edp"><canvas id="cmp"></canvas><div id="cmpInfo"><span id="clock"></span> · <span id="hTier"></span></div></div>
   <div class="tb edp" id="hTools"><button id="tEdit" title="Расставить кнопки">✎</button><button id="tMis" title="Задания">!</button><button id="tInv" title="Инвентарь">⚔</button><button id="tShop" title="Магазин">$</button><button id="tMap" title="Карта">▦</button><button id="tPause" title="Пауза">II</button></div>
-  <div id="mmWrap" class="edp"><canvas id="mm" width="236" height="236"></canvas></div>
+  <div id="mmWrap" class="edp"><canvas id="mm" width="420" height="420"></canvas><div id="mmBtns"><div class="mmB" id="mmIn">＋</div><div class="mmB" id="mmBig">⤢</div><div class="mmB" id="mmOut">－</div></div></div>
   <div id="mis" class="edp"></div>
   <div id="boss"><div id="bossName"></div><div class="bar2"><i id="bossFill"></i></div></div>
   <div id="toasts"></div>
@@ -1115,7 +1115,7 @@ function init(){
   tpModel=playerModel();tpModel.visible=false;scene.add(tpModel);
   newGame();ensureMissions();
   addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
-  setupInput();setupEditor();applyLayout();musBtn();menuOpen();requestAnimationFrame(loop)}
+  setupInput();setupEditor();setupMinimap();mmApply();applyLayout();musBtn();menuOpen();requestAnimationFrame(loop)}
 function resetWorld(){for(const [k,c] of chunks){if(c.group){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}}chunks.clear();
   for(const z of ZS)scene.remove(z.m);ZS.length=0;for(const c of COINS)scene.remove(c.m);COINS.length=0;for(const a of AMMOS)scene.remove(a.m);AMMOS.length=0;for(const p of PROJ)scene.remove(p.m);PROJ.length=0;GAME.boss=null;hideBossBar()}
 function startPlay(load){audioInit();resetWorld();if(load){try{loadGame()}catch(e){logErr('load '+e.message);newGame()}}else{newGame();P.mis={idx:0,active:[],done:0}}
@@ -1274,7 +1274,7 @@ function setupEditor(){const hud=$('hud');
   hud.addEventListener('pointermove',e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();const d=EDIT.drag,el=$(d.id);if(!d.moved2&&Math.hypot(e.clientX-EDIT.lpXY[0],e.clientY-EDIT.lpXY[1])>9){d.moved2=true;clearTimeout(EDIT.lp)}if(!d.moved2)return;if(d.pan){const x=Math.max(0,Math.min(innerWidth-d.w,e.clientX-d.ox)),y=Math.max(0,Math.min(innerHeight-d.h,e.clientY-d.oy));el.style.left=x+'px';el.style.top=y+'px';d.moved=true;return}const cx=Math.max(d.s/2,Math.min(innerWidth-d.s/2,e.clientX-d.ox)),cy=Math.max(d.s/2,Math.min(innerHeight-d.s/2,e.clientY-d.oy));el.style.left=(cx-d.s/2)+'px';el.style.top=(cy-d.s/2)+'px';d.cx=cx;d.cy=cy},true);
   const end=e=>{if(GAME.state!=='edit'||!EDIT.drag||EDIT.drag.pid!==e.pointerId)return;e.stopPropagation();clearTimeout(EDIT.lp);const d=EDIT.drag;EDIT.drag=null;if(d.pan){if(d.moved)savePanel(d.id);applyLayout();updEditBar();return}if(d.cx==null)return;saveCtrl(d.id,d.cx,d.cy,d.s)};
   hud.addEventListener('pointerup',end,true);hud.addEventListener('pointercancel',end,true);
-  const resize=f=>{if(!EDIT||!EDIT.sel)return;if(PANELS.includes(EDIT.sel)){const L=Object.assign(layPreset('std'),SET.layout||{});const a=L[EDIT.sel].slice();a[4]=Math.max(.5,Math.min(2.2,(a[4]||1)*f));SET.layout=L;SET.layout[EDIT.sel]=a;saveSet();applyLayout();return}const el=$(EDIT.sel),r=el.getBoundingClientRect();const s=Math.max(36,Math.min(170,r.width*f));saveCtrl(EDIT.sel,r.left+r.width/2,r.top+r.height/2,s);applyLayout()};
+  const resize=f=>{if(!EDIT||!EDIT.sel)return;if(PANELS.includes(EDIT.sel)){const L=Object.assign(layPreset('std'),SET.layout||{});const a=L[EDIT.sel].slice();a[4]=Math.max(.5,Math.min(EDIT.sel==='mmWrap'?3:2.2,(a[4]||1)*f));SET.layout=L;SET.layout[EDIT.sel]=a;saveSet();applyLayout();return}const el=$(EDIT.sel),r=el.getBoundingClientRect();const s=Math.max(36,Math.min(170,r.width*f));saveCtrl(EDIT.sel,r.left+r.width/2,r.top+r.height/2,s);applyLayout()};
   $('eSmall').onclick=()=>resize(1/1.12);$('eBig').onclick=()=>resize(1.12);
   document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{SET.layout=layPreset(b.dataset.pre);SET.hidden={};saveSet();applyLayout();toast('Раскладка: '+b.textContent,'#8dff8a',1.2)});
   $('eHide').onclick=()=>{if(!EDIT||!EDIT.sel)return;const id=EDIT.sel;if((SET.hidden||{})[id]){delete SET.hidden[id];saveSet();applyLayout();updEditBar();addList()}else hideCtrl(id,false)};
@@ -1332,13 +1332,24 @@ let bossEl=null;function showBossBar(z){$('boss').classList.add('on');$('bossNam
 const POI_ICON={shelter:'⛺',city:'🏙',hospital:'✚',shop:'🛒',plaza:'♛',base:'★',bunker:'▣',factory:'🏭',airport:'✈',gas:'⛽',tower:'▲',village:'⌂',mine:'⛏',lab:'⚗',lair:'☠'};
 function surfCol(x,z){const r=inCityRoad(x,z);if(r)return '#3a3a40';const h=heightAt(x,z);if(h<=SEA)return '#2c6bc8';const b=biomeAt(x,z);if(h>58||b==='snow')return '#e8eef4';if(b==='desert'||h<=SEA+1)return '#d8c88a';const f=flatInfo(x,z);if(f&&f.w>.95)return '#8a8a7a';
   const k=Math.min(1,(h-SEA)/40);return b==='forest'?`rgb(${40+k*60|0},${110+k*40|0},${40+k*40|0})`:`rgb(${80+k*70|0},${150+k*30|0},${60+k*50|0})`}
-function drawMinimap(){const c=$('mm'),g=c.getContext('2d'),S=c.width,RW=60,A=200,N=64,ps=S/(2*RW);const px=P.pos.x,pz=P.pos.z;
-  if(!mapCache||Math.abs(mapCache.x-px)>40||Math.abs(mapCache.z-pz)>40){const cv=(mapCache&&mapCache.cv)||document.createElement('canvas');cv.width=cv.height=N;const gg=cv.getContext('2d');const x0=Math.round(px),z0=Math.round(pz),st=A/N;
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++){gg.fillStyle=surfCol(Math.round(x0-A/2+i*st),Math.round(z0-A/2+j*st));gg.fillRect(i,j,1,1)}mapCache={cv,x:x0,z:z0}}
+const MM_SIZES=[1,1.4,1.8,2.3];
+function mmZoom(f){SET.mmR=Math.max(20,Math.min(220,Math.round((SET.mmR||60)*f)));saveSet();drawMinimap();toast('Мини-карта: радиус '+SET.mmR+' бл.','#8ad2ff',.8)}
+function mmApply(){const s=SET.mmS||1,c=$('mm');c.style.width=c.style.height=Math.round(84*s)+'px'}
+function mmSize(){const cur=SET.mmS||1;let i=MM_SIZES.findIndex(s=>s>cur+.05);if(i<0)i=0;SET.mmS=MM_SIZES[i];saveSet();mmApply();applyLayout();drawMinimap()}
+function setupMinimap(){const st=e=>{e.stopPropagation();e.preventDefault()};
+  for(const [id,fn] of [['mmIn',()=>mmZoom(1/1.35)],['mmOut',()=>mmZoom(1.35)],['mmBig',mmSize]]){const b=$(id);b.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;st(e);fn()},true)}
+  const c=$('mm'),pts=new Map();let d0=0,r0=60;
+  c.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;st(e);pts.set(e.pointerId,[e.clientX,e.clientY]);try{c.setPointerCapture(e.pointerId)}catch(_){}if(pts.size===2){const [a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);r0=SET.mmR||60}},true);
+  c.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;st(e);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&d0>10){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);SET.mmR=Math.max(20,Math.min(220,Math.round(r0*d0/Math.max(10,d))));drawMinimap()}},true);
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2&&d0){d0=0;saveSet()}};c.addEventListener('pointerup',up,true);c.addEventListener('pointercancel',up,true);
+  c.addEventListener('wheel',e=>{st(e);mmZoom(e.deltaY>0?1.2:1/1.2)},{passive:false})}
+function drawMinimap(){const c=$('mm'),g=c.getContext('2d'),S=c.width,RW=SET.mmR||60,A=Math.max(200,Math.ceil(RW*2.9+80)),N=A>320?112:64,ps=S/(2*RW),lim=A/2-RW*1.42;const px=P.pos.x,pz=P.pos.z;
+  if(!mapCache||mapCache.A!==A||Math.abs(mapCache.x-px)>lim||Math.abs(mapCache.z-pz)>lim){const cv=(mapCache&&mapCache.cv)||document.createElement('canvas');cv.width=cv.height=N;const gg=cv.getContext('2d');const x0=Math.round(px),z0=Math.round(pz),st=A/N;
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){gg.fillStyle=surfCol(Math.round(x0-A/2+i*st),Math.round(z0-A/2+j*st));gg.fillRect(i,j,1,1)}mapCache={cv,x:x0,z:z0,A}}
   g.clearRect(0,0,S,S);g.save();g.beginPath();g.arc(S/2,S/2,S/2-2,0,7);g.clip();g.fillStyle='#111';g.fillRect(0,0,S,S);g.translate(S/2,S/2);g.rotate(P.yaw);g.imageSmoothingEnabled=false;
   g.drawImage(mapCache.cv,(mapCache.x-A/2-px)*ps,(mapCache.z-A/2-pz)*ps,A*ps,A*ps);
   const R=(x,z)=>[(x-px)*ps,(z-pz)*ps],inR=(x,y,m)=>x*x+y*y<(S/2-(m||0))**2;
-  g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.font='bold '+Math.round(S/18)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
   for(const p of POI){const [x,y]=R(p.x,p.z);if(!inR(x,y,8))continue;g.save();g.translate(x,y);g.rotate(-P.yaw);g.fillStyle='#fff';g.fillText(POI_ICON[p.type]||'•',0,0);g.restore()}
   for(const v of VEHS){if(v.dead||!v.placed||P.veh===v)continue;const [x,y]=R(v.pos.x,v.pos.z);if(!inR(x,y))continue;g.fillStyle='#8ad2ff';g.fillRect(x-3,y-3,6,6)}
   for(const mk of P.marks||[]){let [x,y]=R(mk.x,mk.z);const d=Math.hypot(x,y),lim=S/2-7;if(d>lim){x*=lim/d;y*=lim/d}g.fillStyle=mk.c;g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(x,y+5);g.lineTo(x-5,y-4);g.lineTo(x+5,y-4);g.closePath();g.stroke();g.fill()}
