@@ -299,12 +299,12 @@ function missionTarget(m){if(m.poi!=null)return POI[m.poi];if(m.t==='boss'){cons
 const SAVEKEY='crafterzone_save_v1';
 function saveGame(){try{const ed={};let n=0;for(const [k,m] of EDITS_BY_CHUNK){const a=[];for(const [kk,id] of m){a.push(kk+':'+id);n++}ed[k]=a;if(n>30000)break}
   const data={v:1,t:Date.now(),pos:[P.pos.x,P.pos.y,P.pos.z],yaw:P.yaw,hp:P.hp,armor:P.armor,coins:P.coins,xp:P.xp,level:P.level,inv:P.inv,items:P.items,owned:P.owned,cur:P.cur,upg:P.upg,kills:P.kills,bossKilled:P.bossKilled,mis:P.mis,bonusArmor:P.bonusArmor||0,stats:P.stats,
-    marks:P.marks||[],time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
+    marks:P.marks||[],res:P.res||{},time:GAME.time,opened:[...OPENED],edits:ed,veh:VEHS.filter(v=>v.placed).map(v=>({t:v.t,x:v.pos.x,y:v.pos.y,z:v.pos.z,a:v.a,hp:v.dead?0:v.hp})),visited:P.visited};
   localStorage.setItem(SAVEKEY,JSON.stringify(data));GAME.lastSave=Date.now()}catch(e){logErr('save '+e.message)}}
 function hasSave(){try{return !!localStorage.getItem(SAVEKEY)}catch(e){return false}}
 function loadGame(){const s=JSON.parse(localStorage.getItem(SAVEKEY));P.pos.set(...s.pos);P.yaw=s.yaw||0;P.hp=s.hp;P.armor=s.armor||0;P.coins=s.coins;P.xp=s.xp;P.level=s.level;P.inv=s.inv;P.items=s.items||[];P.owned=s.owned;P.cur=s.cur;P.upg=s.upg||{};P.kills=s.kills||0;
-  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};P.marks=s.marks||[];GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
+  P.bossKilled=s.bossKilled||{};P.mis=s.mis||{idx:0,active:[],done:0};P.bonusArmor=s.bonusArmor||0;P.stats=s.stats||P.stats;P.visited=s.visited||{};P.marks=s.marks||[];P.res=s.res||{};GAME.time=s.time||DAYLEN*.3;OPENED.clear();for(const id of s.opened||[])OPENED.add(id);
   EDITS_BY_CHUNK.clear();for(const k in s.edits||{}){const m=new Map();for(const e of s.edits[k]){const i=e.lastIndexOf(':');m.set(e.slice(0,i),+e.slice(i+1))}EDITS_BY_CHUNK.set(k,m)}
   initVehicles((s.veh||[]).filter(v=>v.hp>0).map(v=>v))}
 function newGame(){P.pos.set(.5,SEA+5,4.5);P.yaw=Math.PI;P.pitch=0;P.hp=100;P.armor=0;P.coins=150;P.xp=0;P.level=1;P.inv={med:3,grenade:2};P.items=[];P.owned={};P.upg={};P.kills=0;P.bossKilled={};P.mis={idx:0,active:[],done:0};P.bonusArmor=0;P.visited={};P.marks=[];P.stats={zk:0,chests:0,dist:0};
-  giveWeapon('glock',true);giveWeapon('sword',true);P.cur='glock';GAME.time=DAYLEN*.3;OPENED.clear();EDITS_BY_CHUNK.clear();initVehicles(null)}
+  giveWeapon('glock',true);giveWeapon('sword',true);P.cur='glock';GAME.time=DAYLEN*.3;P.res={};OPENED.clear();EDITS_BY_CHUNK.clear();initVehicles(null)}

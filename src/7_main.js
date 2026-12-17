@@ -59,12 +59,12 @@ function updatePlayer(dt){
   if(P.stepped>0)P.stepped-=dt}
 function updVehDrive(dt){P.pos.copy(P.veh.pos);}
 // ---------- оружие (кадр) ----------
-function updWeapon(dt){const w=curW();if(!w||P.veh)return;WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
+function updWeapon(dt){const w=curW();if(P.veh&&BUILD.hl){BUILD.hl.visible=false;BUILD.ghost.visible=false}if(!w||P.veh)return;buildTick(dt);WS.cd-=dt;WS.recoil=Math.max(0,WS.recoil-dt*4);if(WS.swing>0)WS.swing-=dt;
   if(WS.reload>0){WS.reload-=dt;if(WS.reload<=0){const o=P.owned[P.cur],need=magOf(w)-o.ammo,take=SET.infAmmo?need:Math.min(need,o.res);o.ammo+=take;if(!SET.infAmmo)o.res-=take;hudAmmo()}}
   if(SET.autoReload!==false&&!w.mel&&WS.reload<=0&&GAME.state==='play'){const o=P.owned[P.cur];if(o){if(INP.fire)WS.idle=0;else WS.idle=(WS.idle||0)+dt;
     if(o.ammo<=0&&(o.res>0||SET.infAmmo)&&WS.cd<=0)startReload();if(SET.autoReloadIdle&&WS.idle>2.5&&o.ammo<magOf(w)&&(o.res>0||SET.infAmmo)){WS.idle=0;startReload()}}}
   const wantAim=INP.aim&&!w.mel;WS.aimK+=((wantAim?1:0)-WS.aimK)*Math.min(1,dt*10);
-  if(INP.fire&&(w.auto||w.mel||!WS.burstHeld)){tryFire(dt);WS.burstHeld=true}if(!INP.fire){WS.burstHeld=false;if(w.spin)WS.spin=Math.max(0,WS.spin-dt)}
+  if(!BUILD.on&&INP.fire&&(w.auto||w.mel||!WS.burstHeld)){tryFire(dt);WS.burstHeld=true}if(!INP.fire){WS.burstHeld=false;if(w.spin)WS.spin=Math.max(0,WS.spin-dt)}
   if(WS.flash)WS.flash.material.opacity=Math.max(0,WS.flash.material.opacity-dt*25);
   // анимация оружия
   if(WS.model){const m=WS.model,bob=Math.sin(stepT*2.85)*.012*(P.onGround?1:0),sw=WS.swing>0?Math.sin((1-WS.swing/.25)*Math.PI):0,rl=WS.reload>0?Math.sin(Math.min(1,WS.reload/reloadTime(w))*Math.PI):0;
@@ -102,7 +102,7 @@ function setupInput(){
   addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(e.code==='Escape'){if(GAME.state==='play')pauseGame();else if(GAME.state==='pause')resumeGame();return}
     if(GAME.state!=='play')return;INP.keys[e.code]=true;keyAxis();
     if(e.code==='Space'){INP.jump=true;e.preventDefault()}if(e.code==='ShiftLeft')INP.sprint=true;if(e.code==='KeyC'||e.code==='ControlLeft')INP.crouch=!INP.crouch;
-    if(e.code==='KeyR')startReload();if(e.code==='KeyQ')switchWeapon(1);if(e.code==='KeyE')interact();if(e.code==='KeyF')useMed();if(e.code==='KeyG')throwGrenade();if(e.code==='KeyV'){SET.tp=!SET.tp;saveSet()}
+    if(e.code==='KeyX')toggleBuild();if(e.code==='KeyZ')placeBlock();if(e.code==='KeyR')startReload();if(e.code==='KeyQ')switchWeapon(1);if(e.code==='KeyE')interact();if(e.code==='KeyF')useMed();if(e.code==='KeyG')throwGrenade();if(e.code==='KeyV'){SET.tp=!SET.tp;saveSet()}
     if(e.code==='KeyM')showScreen('map');if(e.code==='KeyB')showScreen('shop');if(e.code==='KeyI'||e.code==='Tab'){e.preventDefault();showScreen('inv')}if(e.code==='KeyJ')showScreen('missions');
     if(/^Digit[1-9]$/.test(e.code)){const ids=Object.keys(P.owned).sort((a,b)=>W.indexOf(WBY[a])-W.indexOf(WBY[b]));const i=+e.code.slice(5)-1;if(ids[i])equip(ids[i])}});
   addEventListener('keyup',e=>{INP.keys[e.code]=false;keyAxis();if(e.code==='Space')INP.jump=false;if(e.code==='ShiftLeft')INP.sprint=false});
@@ -126,7 +126,7 @@ function setupInput(){
     b.addEventListener('pointermove',e=>{if(drag&&st[e.pointerId]){INP.lx+=(e.clientX-st[e.pointerId].x)*1.15;INP.ly+=(e.clientY-st[e.pointerId].y)*1.15;st[e.pointerId]={x:e.clientX,y:e.clientY}}});
     const u=e=>{b.classList.remove('dn');delete st[e.pointerId];upf&&upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)};
   const fireHeld=new Set();bind('bFire',()=>{fireHeld.add(1);INP.fire=true},()=>{fireHeld.delete(1);INP.fire=fireHeld.size>0},true);bind('bFire2',()=>{fireHeld.add(2);INP.fire=true},()=>{fireHeld.delete(2);INP.fire=fireHeld.size>0},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
-  bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));$('hWepBox').addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;e.stopPropagation();e.preventDefault();switchWeapon(1)});bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});bind('bRun',()=>{INP.runLock=!INP.runLock;if(INP.runLock){INP.crouch=false;$('bCrouch').classList.remove('act')}$('bRun').classList.toggle('act',!!INP.runLock);toast(INP.runLock?'Быстрый бег включён':'Быстрый бег выключен','#9ef07a',1)});
+  bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bBuild',()=>toggleBuild());bind('bPlace',placeBlock);$('hWepBox').addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;e.stopPropagation();e.preventDefault();switchWeapon(1)});bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});bind('bRun',()=>{INP.runLock=!INP.runLock;if(INP.runLock){INP.crouch=false;$('bCrouch').classList.remove('act')}$('bRun').classList.toggle('act',!!INP.runLock);toast(INP.runLock?'Быстрый бег включён':'Быстрый бег выключен','#9ef07a',1)});
   bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
   $('mis').addEventListener('click',e=>{if(!e.target.closest('.misEye')||GAME.state==='edit')return;SET.misHide=!SET.misHide;saveSet();hudMissions()});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
@@ -141,11 +141,11 @@ function musBtn(){const b=$('bMus');if(!b)return;b.classList.toggle('off',!SET.m
 function joyEnd(){if(JOY.knob)JOY.knob.style.transform='';JOY.id=null;INP.mx=INP.my=0;INP.sprint=false;$('joy').classList.remove('on')}
 // ---------- расстановка кнопок ----------
 // [привязка по X: r — от правого края, l — от левого, c — от центра; смещение; привязка по Y: b/t; смещение; размер]
-const CTRL=['bFire','bFire2','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bRun','bGren','bMed','bCam','bMus','bJoyFix'];
-const PANELS=['hBars','hCoinBox','compass','hTools','mmWrap','mis','hWepBox'];
-const PANEL_DEF={hBars:['l',10,'t',8,1],hCoinBox:['l',10,'t',72,1],compass:['c',0,'t',4,1],hTools:['r',10,'t',8,1],mmWrap:['r',10,'t',56,1],mis:['l',10,'t',110,1],hWepBox:['r',14,'b',10,1]};
-const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',bFire:'Огонь',bFire2:'Огонь (вторая)',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bRun:'Быстрый бег',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bMus:'Музыка',bJoyFix:'Джойстик'};
-const LAY_STD={bFire:['r',60,'b',102,96],bFire2:['l',62,'b',230,78],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],bRun:['l',200,'b',60,58],
+const CTRL=['bFire','bFire2','bAim','bJump','bReload','bSwitch','bUse','bCrouch','bRun','bGren','bMed','bCam','bMus','bJoyFix','bBuild','bPlace'];
+const PANELS=['hBars','hCoinBox','compass','hTools','mmWrap','mis','hWepBox','hBlocks'];
+const PANEL_DEF={hBars:['l',10,'t',8,1],hCoinBox:['l',10,'t',72,1],compass:['c',0,'t',4,1],hTools:['r',10,'t',8,1],mmWrap:['r',10,'t',56,1],mis:['l',10,'t',110,1],hWepBox:['r',14,'b',10,1],hBlocks:['c',0,'t',118,1]};
+const CTRL_N={hBars:'Здоровье и броня',hCoinBox:'Монеты',compass:'Компас',hTools:'Верхние кнопки',mmWrap:'Мини-карта',mis:'Задания',hWepBox:'Оружие и патроны',hBlocks:'Блоки для стройки',bBuild:'Стройка (кирка)',bPlace:'Поставить блок',bFire:'Огонь',bFire2:'Огонь (вторая)',bAim:'Прицел',bJump:'Прыжок',bReload:'Перезарядка',bSwitch:'Смена оружия',bUse:'Действие',bCrouch:'Присесть',bRun:'Быстрый бег',bGren:'Граната',bMed:'Аптечка',bCam:'Вид',bMus:'Музыка',bJoyFix:'Джойстик'};
+const LAY_STD={bBuild:['l',130,'b',150,54],bPlace:['r',215,'b',150,58],bFire:['r',60,'b',102,96],bFire2:['l',62,'b',230,78],bAim:['r',147,'b',91,62],bJump:['r',49,'b',189,62],bReload:['r',215,'b',81,54],bSwitch:['r',143,'b',159,54],bUse:['r',115,'b',243,58],bCrouch:['r',45,'b',255,50],bRun:['l',200,'b',60,58],
   bGren:['c',-58,'b',32,48],bMed:['c',0,'b',32,48],bCam:['c',58,'b',32,48],bMus:['c',116,'b',32,48],bJoyFix:['l',115,'b',110,130]};
 function layPreset(n){const L=JSON.parse(JSON.stringify(Object.assign({},LAY_STD,PANEL_DEF)));if(n==='left')for(const k in L){const a=L[k];a[0]=a[0]==='r'?'l':a[0]==='l'?'r':'c';if(a[0]==='c')a[1]=-a[1]}for(const p of PANELS)L[p]=PANEL_DEF[p].slice();if(n==='left')L.hWepBox=['l',14,'b',10,1];if(n==='compact'||n==='big'){const f=n==='big'?1.12:.9;for(const p of PANELS)L[p][4]=f}
   if(n==='compact')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*.85;a[3]=a[3]*.85;a[4]=a[4]*.85}if(n==='big')for(const k in L){const a=L[k];if(a[0]!=='c')a[1]=a[1]*1.18;else a[1]*=1.2;a[3]=a[3]*1.18;a[4]=a[4]*1.18}return L}
@@ -208,7 +208,7 @@ function hudAmmo(){const w=curW(),o=P.owned[P.cur];$('hAmmo').innerHTML=w.mel?'�
 function hudWeapon(){wtSet();const w=curW();$('hWep').textContent=w.n;$('hWep').style.color=RAR[w.r].c;hudAmmo()}
 function hudInv(){$('nGren').textContent=P.inv.grenade;$('nMed').textContent=P.inv.med}
 function hudMissions(){const m=P.mis.active.slice(0,3);$('mis').innerHTML=`<button class="misEye ${SET.misHide?'off':''}" title="Скрыть задания"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${SET.misHide?'<path d="M3 3l18 18"/>':''}</svg>${SET.misHide?'<span>Задания</span>':''}</button>`+(SET.misHide?'':m.map(x=>`<div class="${x.done?'ok':''}">${x.done?'✔ ':''}${x.n}${x.need>1?` <span>${Math.floor(x.prog)}/${x.need}</span>`:''}</div>`).join(''))}
-function hudAll(){hudBars();hudLevel();hudWeapon();hudInv();hudMissions();$('hCoins').textContent=P.coins.toLocaleString('ru-RU');document.body.classList.toggle('driving',!!P.veh)}
+function hudAll(){hudBlocks();hudBars();hudLevel();hudWeapon();hudInv();hudMissions();$('hCoins').textContent=P.coins.toLocaleString('ru-RU');document.body.classList.toggle('driving',!!P.veh)}
 let hintT=0,mmT=0;
 function hudTick(dt){$('hCoins').textContent=P.coins.toLocaleString('ru-RU');hintT-=dt;if(hintT<=0){hintT=.25;const h=interactHint();$('bUse').classList.toggle('hot',!!h);$('useLbl').textContent=h||'';
   const day=dayLight(GAME.time)>-.15;$('clock').textContent=(day?'☀ ':'☾ ')+clockStr()+(WEATHER.kind!=='clear'?' · '+{rain:'дождь',fog:'туман',storm:'гроза'}[WEATHER.kind]:'');$('hTier').textContent='Зона '+(tierAt(P.pos.x,P.pos.z)+1)+(inSafe(P.pos.x,P.pos.z)?' · безопасно':'');
