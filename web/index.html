@@ -1130,11 +1130,12 @@ function updateCamera(dt){
     tpModel.visible=false;return}
   const e=new V3(P.pos.x,P.pos.y+(P.crouch?1.25:1.6),P.pos.z);
   camera.rotation.set(0,0,0);camera.quaternion.setFromEuler(new THREE.Euler(P.pitch+(Math.random()-.5)*sk*.05,P.yaw+(Math.random()-.5)*sk*.05,0,'YXZ'));
-  if(SET.tp){const d=new V3(0,0,1).applyQuaternion(camera.quaternion);const right=new V3(1,0,0).applyQuaternion(camera.quaternion);const want=3.4;const o=e.clone().addScaledVector(right,.6);
-    const hb=rayBlocks(o,d,want);const dist=hb?Math.max(.3,hb.t-.25):want;camera.position.copy(o).addScaledVector(d,dist);
-    tpModel.visible=true;tpModel.position.copy(P.pos);tpModel.rotation.y=P.yaw;tpModel.scale.y=P.crouch?.85:1;const sp=Math.hypot(P.vel.x,P.vel.z);tpModel.userData.ph=(tpModel.userData.ph||0)+dt*sp*2.2;animWalk(tpModel,tpModel.userData.ph,Math.min(1,sp/4));tpModel.userData.aR.rotation.x=-1.3-P.pitch;tpModel.userData.aL.rotation.x=-1.2-P.pitch}
+  if(SET.tp){const d=new V3(0,0,1).applyQuaternion(camera.quaternion);const want=3.6;const o=e.clone().add(new V3(0,.95,0));if(boxHits(o.x,o.y-.2,o.z,.15,.3))o.y=e.y+.2;
+    const hb=rayBlocks(o,d,want);const dist=hb?Math.max(.3,hb.t-.25):want;camera.position.copy(o).addScaledVector(d,dist);const near=dist<1.3;
+    tpModel.visible=!near;tpModel.position.copy(P.pos);tpModel.rotation.y=P.yaw+Math.PI;if(tpModel.userData.gunId!==P.cur)tpGun();tpModel.scale.y=P.crouch?.85:1;const sp=Math.hypot(P.vel.x,P.vel.z);tpModel.userData.ph=(tpModel.userData.ph||0)+dt*sp*2.2;animWalk(tpModel,tpModel.userData.ph,Math.min(1,sp/4));tpModel.userData.aR.rotation.x=-1.3-P.pitch;tpModel.userData.aL.rotation.x=-1.2-P.pitch}
   else{camera.position.copy(e);tpModel.visible=false}}
 // ---------- взаимодействие ----------
+function tpGun(){const u=tpModel.userData;if(u.gun)u.aR.remove(u.gun);const g=weaponModel(curW());g.traverse(o=>{if(o.isMesh){o.renderOrder=0}});g.scale.setScalar(1.6);g.rotation.x=-Math.PI/2;g.position.set(0,-.72,.06);u.aR.add(g);u.gun=g;u.gunId=P.cur}
 function interact(){if(GAME.state!=='play')return;if(P.veh){exitVehicle();return}
   for(const v of VEHS){if(v.dead||!v.placed)continue;if(v.pos.distanceTo(P.pos)<Math.max(3,VT[v.t].l*.6)){enterVehicle(v);return}}
   const c=nearChest();if(c){openChest(c);return}toast('Рядом нет транспорта или сундука','#aab4dd',1)}
