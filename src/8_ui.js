@@ -1,7 +1,7 @@
 // ======================= ЭКРАНЫ: меню, магазин, оружие, карта, задания, настройки =======================
 const errs=[];function logErr(m){errs.push(new Date().toLocaleTimeString('ru-RU')+' '+m);if(errs.length>60)errs.shift()}
 addEventListener('error',e=>logErr((e.message||'ошибка')+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>logErr('Promise: '+(e.reason&&e.reason.message||e.reason)));
-const VERSION='CrafterZone 1.2';
+const VERSION='CrafterZone 1.3';
 function menuOpen(){GAME.state='menu';$('hud').classList.remove('on');$('menu').classList.add('on');$('bCont').style.display=hasSave()?'':'none';hideScreens();
   if(hasSave()){try{const s=JSON.parse(localStorage.getItem(SAVEKEY));$('contInfo').textContent='Уровень '+s.level+' · '+(s.coins||0).toLocaleString('ru-RU')+' монет'}catch(e){}}}
 function hideScreens(){$('scr').classList.remove('on');$('scr').dataset.k=''}
@@ -62,5 +62,5 @@ $('bMWep').onclick=()=>{audioInit();showScreen('arsenal')};$('bMSet').onclick=()
 window.onWeather=k=>{if(GAME.state==='play')toast({clear:'Погода прояснилась',rain:'Начинается дождь',fog:'Опускается туман',storm:'Надвигается гроза'}[k],'#aab4dd',2)};
 window.onThunder=()=>SND.thunder();
 $('fps').style.display=SET.fps?'':'none';
-if(/[?&]dbg/.test(location.search))window.__cz={P,ZS,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
+if(/[?&]dbg/.test(location.search))window.__cz={P,ZS,AMMOS,dropAmmo,killZombie,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
 try{init()}catch(e){logErr('init '+e.message);document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;display:grid;place-items:center;background:#000;color:#fff;padding:20px;text-align:center;z-index:99">Не удалось запустить 3D-графику на этом устройстве.<br>'+esc(e.message)+'</div>')}

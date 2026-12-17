@@ -10,7 +10,7 @@ function init(){
   addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
   setupInput();setupEditor();applyLayout();menuOpen();requestAnimationFrame(loop)}
 function resetWorld(){for(const [k,c] of chunks){if(c.group){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}}chunks.clear();
-  for(const z of ZS)scene.remove(z.m);ZS.length=0;for(const c of COINS)scene.remove(c.m);COINS.length=0;for(const p of PROJ)scene.remove(p.m);PROJ.length=0;GAME.boss=null;hideBossBar()}
+  for(const z of ZS)scene.remove(z.m);ZS.length=0;for(const c of COINS)scene.remove(c.m);COINS.length=0;for(const a of AMMOS)scene.remove(a.m);AMMOS.length=0;for(const p of PROJ)scene.remove(p.m);PROJ.length=0;GAME.boss=null;hideBossBar()}
 function startPlay(load){audioInit();resetWorld();if(load){try{loadGame()}catch(e){logErr('load '+e.message);newGame()}}else{newGame();P.mis={idx:0,active:[],done:0}}
   ensureMissions();P.hp=Math.min(P.hp,maxHp());setViewModel();GAME.state='loading';hideScreens();$('menu').classList.remove('on');$('hud').classList.add('on');$('loading').classList.add('on');GAME.loadT=0;hudAll();
   if(!load){GAME.intro=true}}
@@ -29,7 +29,7 @@ function frame(dt){
   updateChunks(pp.x,pp.z,SET.quality===0?5:8);
   if(GAME.state==='play'){
     GAME.time+=dt;if(GAME.godT>0)GAME.godT-=dt;
-    if(P.veh)updVehDrive(dt);else updatePlayer(dt);updWeapon(dt);updZombies(dt);updProj(dt);updCoins(dt);updVehicles(dt);spawner(dt);bossCheck();updMissions(dt);
+    if(P.veh)updVehDrive(dt);else updatePlayer(dt);updWeapon(dt);updZombies(dt);updProj(dt);updCoins(dt);updAmmo(dt);updVehicles(dt);spawner(dt);bossCheck();updMissions(dt);
     // яды и огонь
     if(P.poison>0){P.poison-=dt;P.hp-=dt*4;if(P.hp<=0)die();hudBars()}if(P.burn>0){P.burn-=dt;P.hp-=dt*6;if(P.hp<=0)die();hudBars()}if(P.slow>0)P.slow-=dt;
     // посещённые места
