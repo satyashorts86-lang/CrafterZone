@@ -52,7 +52,7 @@ function rayEnts(o,d,maxD,skip){let best=null;for(const z of ZS){if(z.dead||skip
 function tryFire(dt){const w=curW(),o=P.owned[P.cur];if(!w||!o)return;if(WS.cd>0||WS.reload>0)return;
   if(w.mel){WS.cd=60/w.rpm;WS.swing=.25;SND.melee();const e=eyePos(),d=camDir(0);let hit=0;for(const z of ZS){if(z.dead)continue;_v.set(z.pos.x-e.x,z.pos.y+z.sc-e.y,z.pos.z-e.z);const dist=_v.length();if(dist>w.rng+z.sc*.4)continue;_v.normalize();if(_v.dot(d)<.55)continue;
       const c=critRoll();hurtZombie(z,w.d*dmgMul()*c,{crit:c>1,from:e,knock:w.stun?8:3,stun:w.stun});hit++;if(w.id!=='hammer'&&w.id!=='axe'&&hit>=2)break}
-    if(!hit){const hb=rayBlocks(e,d,w.rng);if(hb)chipFx(hb)}return}
+    if(!hit){const hb=rayBlocks(e,d,w.rng,true);if(hb)chipFx(hb)}return}
   if(o.ammo<=0){if(o.res>0||SET.infAmmo)startReload();else{SND.empty();WS.cd=.25;toast('Нет патронов — купите в магазине','#ff8a8a',1)}return}
   if(w.spin&&WS.spin<.5){WS.spin+=dt*2;return}
   o.ammo--;WS.cd=fireInterval(w);WS.recoil=Math.min(1,WS.recoil+(w.cat==='sniper'?1:w.cat==='shotgun'?.8:.35));SND.shot(w);if(WS.flash){WS.flash.material.opacity=1;WS.flash.rotation.z=Math.random()*6}
@@ -63,7 +63,7 @@ function tryFire(dt){const w=curW(),o=P.owned[P.cur];if(!w||!o)return;if(WS.cd>0
   if(w.p==='elec'){const d=camDir(0);let tgt=null,bd=1e9;for(const z of ZS){if(z.dead)continue;_v.set(z.pos.x-e.x,z.pos.y+z.sc-e.y,z.pos.z-e.z);const dist=_v.length();if(dist>w.rng)continue;_v.normalize();if(_v.dot(d)<.9)continue;if(dist<bd&&losClear(e,z.pos,z.sc)){bd=dist;tgt=z}}
     if(!tgt){tracer(e.clone().add(new V3(0,-.2,0)),e.clone().addScaledVector(d,w.rng),0xb59bff,.08)}else{let from=e.clone().add(new V3(0,-.2,0)),cur=tgt,hitSet=new Set();for(let k=0;k<(w.chain||1)&&cur;k++){const to=cur.pos.clone().add(new V3(0,cur.sc,0));zigzag(from,to);hurtZombie(cur,w.d*dmgMul()*critRoll(),{elec:1});hitSet.add(cur);from=to;
       let nx=null,nd=8;for(const z of ZS){if(z.dead||hitSet.has(z))continue;const dd=z.pos.distanceTo(cur.pos);if(dd<nd){nd=dd;nx=z}}cur=nx}}hudAmmo();return}
-  for(let i=0;i<w.pel;i++){const d=camDir(w.spr);let maxD=w.rng;const hb=rayBlocks(e,d,maxD);const bd=hb?hb.t:maxD;let skip=new Set(),pierced=0;let endT=bd;
+  for(let i=0;i<w.pel;i++){const d=camDir(w.spr);let maxD=w.rng;const hb=rayBlocks(e,d,maxD,true);const bd=hb?hb.t:maxD;let skip=new Set(),pierced=0;let endT=bd;
     while(true){const he=rayEnts(e,d,bd,skip);if(!he)break;const c=critRoll()*(he.head?2:1);const fall=w.cat==='shotgun'?Math.max(.35,1-he.t/w.rng):1;hurtZombie(he.z,w.d*dmgMul()*c*fall,{crit:c>1,head:he.head,from:e,knock:w.cat==='shotgun'?2.5:w.cat==='sniper'?3:.6});
       skip.add(he.z);endT=he.t;if(!w.pierce||++pierced>3)break}
     const end=e.clone().addScaledVector(d,w.pierce?bd:endT);if(w.p==='laser')tracer(e.clone().add(new V3(.15,-.15,0).applyQuaternion(camera.quaternion)),end,w.col,.09);else if(i===0||Math.random()<.3)tracer(e.clone().add(new V3(.15,-.15,0).applyQuaternion(camera.quaternion)),end,0xffe7a0,.04);
@@ -71,7 +71,8 @@ function tryFire(dt){const w=curW(),o=P.owned[P.cur];if(!w||!o)return;if(WS.cd>0
   hudAmmo()}
 function zigzag(a,b){const pts=[a.clone()];for(let i=1;i<6;i++){const p=a.clone().lerp(b,i/6);p.x+=(Math.random()-.5)*.6;p.y+=(Math.random()-.5)*.6;p.z+=(Math.random()-.5)*.6;pts.push(p)}pts.push(b.clone());
   const g=new THREE.BufferGeometry().setFromPoints(pts);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xc8b5ff}));scene.add(l);TRACERS.push({o:l,t:.12,max:.12})}
-function losClear(e,p,sc){const t=_v2.set(p.x-e.x,p.y+sc-e.y,p.z-e.z);const d=t.length();t.normalize();const hb=rayBlocks(e,t,d);return !hb||hb.t>=d-.3}
+function losClear(e,p,sc){const t=_v2.set(p.x-e.x,p.y+sc-e.y,p.z-e.z);const d=t.length();t.normalize();const hb=rayBlocks(e,t,d,true);return !hb||hb.t>=d-.3}
+function glassFx(x,y,z){SND.hit();for(let i=0;i<8;i++)spawnPart(new V3(x+.5,y+.5,z+.5),new V3((Math.random()-.5)*5,Math.random()*4,(Math.random()-.5)*5),0xbfe6ff,.6,.1)}
 function chipFx(hb){const c=BLOCK_COL[hb.b]||0x888888;for(let i=0;i<4;i++)spawnPart(new V3(hb.x+.5,hb.y+.5,hb.z+.5).add(new V3((Math.random()-.5),(Math.random()-.5),(Math.random()-.5))),new V3((Math.random()-.5)*4,Math.random()*4,(Math.random()-.5)*4),c,.5,.12)}
 const BLOCK_COL={1:0x5a9a3a,2:0x7d583a,3:0x808080,4:0xdbcd96,6:0x684e2e,7:0x3a802c,8:0xaa8250,9:0xa04637,10:0xa5a5a0,11:0xa0d2f0,12:0x343438,13:0x8c949c,14:0xf0f5fa,22:0xebeef0};
 // ---------- частицы ----------
@@ -87,6 +88,7 @@ function spawnProj(o){const col={rocket:0x555555,plasma:0x37e0ff,grenade:0x3b443
   o.m=new THREE.Mesh(boxG(size,size,size),o.kind==='plasma'||o.kind==='boss'||o.kind==='ice'||o.kind==='poison'?new THREE.MeshBasicMaterial({color:col}):lam(col));o.m.position.copy(o.pos);scene.add(o.m);PROJ.push(o)}
 function updProj(dt){for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i];p.life-=dt;p.vel.y-=(p.grav||0)*dt;const step=p.vel.clone().multiplyScalar(dt);const n=Math.max(1,Math.ceil(step.length()/.4));let hit=false;
     for(let k=0;k<n&&!hit;k++){p.pos.addScaledVector(step,1/n);
+      {const gx=Math.floor(p.pos.x),gy=Math.floor(p.pos.y),gz=Math.floor(p.pos.z);if(getBlock(gx,gy,gz)===B.GLASS){if(p.boom||p.kind==='rock'){setBlock(gx,gy,gz,B.AIR);glassFx(gx,gy,gz)}else continue}}
       if(solidAt(Math.floor(p.pos.x),Math.floor(p.pos.y),Math.floor(p.pos.z))){if(p.kind==='grenade'){p.pos.addScaledVector(step,-1/n);const bl=new V3(Math.floor(p.pos.x),0,0);p.vel.multiplyScalar(-.35);p.vel.y=Math.abs(p.vel.y);continue}hit=true;break}
       if(p.owner==='p'&&p.kind!=='grenade'){for(const z of ZS){if(z.dead)continue;const s=z.sc;if(Math.abs(p.pos.x-z.pos.x)<.5*s&&Math.abs(p.pos.z-z.pos.z)<.5*s&&p.pos.y>z.pos.y&&p.pos.y<z.pos.y+1.95*s){hit=true;if(!p.boom)hurtZombie(z,p.dmg,{});break}}}
       if(p.owner==='z'){const dx=p.pos.x-P.pos.x,dz=p.pos.z-P.pos.z,dy=p.pos.y-(P.pos.y+.9);if(dx*dx+dz*dz<.5&&Math.abs(dy)<1.1){hit=true;if(!p.boom){hurtPlayer(p.dmg,p.kind);if(p.kind==='ice')P.slow=2.5;if(p.kind==='poison')P.poison=5}}}

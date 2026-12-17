@@ -72,5 +72,5 @@ $('bMWep').onclick=()=>{audioInit();showScreen('arsenal')};$('bMSet').onclick=()
 window.onWeather=k=>{if(GAME.state==='play')toast({clear:'Погода прояснилась',rain:'Начинается дождь',fog:'Опускается туман',storm:'Надвигается гроза'}[k],'#aab4dd',2)};
 window.onThunder=()=>SND.thunder();
 $('fps').style.display=SET.fps?'':'none';
-if(/[?&]dbg/.test(location.search))window.__cz={P,ZS,AMMOS,dropAmmo,killZombie,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
+if(/[?&]dbg/.test(location.search))window.__cz={setBlock,B,P,ZS,AMMOS,dropAmmo,killZombie,GAME,VEHS,spawnZombie,spawnBoss,POI,LAIRS,chunks,INP,WS,SET,explode,heightAt,surfaceY,showScreen,missionEvent,get errs(){return errs}};
 try{init()}catch(e){logErr('init '+e.message);document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;display:grid;place-items:center;background:#000;color:#fff;padding:20px;text-align:center;z-index:99">Не удалось запустить 3D-графику на этом устройстве.<br>'+esc(e.message)+'</div>')}

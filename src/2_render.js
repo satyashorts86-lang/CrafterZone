@@ -85,9 +85,9 @@ function updateChunks(px,pz,budgetMs){
 function chunkReady(x,z){const c=chunks.get(Math.floor(x/CH)+','+Math.floor(z/CH));return c&&c.data&&c.meshed}
 
 // ---------- луч по блокам (DDA) ----------
-function rayBlocks(o,dir,maxD){let x=Math.floor(o.x),y=Math.floor(o.y),z=Math.floor(o.z);const sx=Math.sign(dir.x),sy=Math.sign(dir.y),sz=Math.sign(dir.z);
+function rayBlocks(o,dir,maxD,glassOk){let x=Math.floor(o.x),y=Math.floor(o.y),z=Math.floor(o.z);const sx=Math.sign(dir.x),sy=Math.sign(dir.y),sz=Math.sign(dir.z);
   const tdx=Math.abs(1/dir.x),tdy=Math.abs(1/dir.y),tdz=Math.abs(1/dir.z);let tx=(sx>0?x+1-o.x:o.x-x)*tdx,ty=(sy>0?y+1-o.y:o.y-y)*tdy,tz=(sz>0?z+1-o.z:o.z-z)*tdz;let t=0,face=-1;
-  for(let i=0;i<256;i++){const b=getBlock(x,y,z);if(b&&b!==B.WATER&&BT[b].solid)return {x,y,z,t,b,face};
+  for(let i=0;i<256;i++){const b=getBlock(x,y,z);if(b&&b!==B.WATER&&BT[b].solid&&!(glassOk&&b===B.GLASS))return {x,y,z,t,b,face};
     if(tx<ty&&tx<tz){x+=sx;t=tx;tx+=tdx;face=0}else if(ty<tz){y+=sy;t=ty;ty+=tdy;face=1}else{z+=sz;t=tz;tz+=tdz;face=2}if(t>maxD)return null}return null}
 
 // ---------- небо, день/ночь, погода ----------
