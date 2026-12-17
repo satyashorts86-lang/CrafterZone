@@ -123,6 +123,7 @@ function setupInput(){
   bind('bFire',()=>{INP.fire=true},()=>{INP.fire=false},true);bind('bAim',()=>{INP.aim=!INP.aim;$('bAim').classList.toggle('act',INP.aim)});bind('bJump',()=>{INP.jump=true},()=>{INP.jump=false},true);
   bind('bReload',startReload);bind('bSwitch',()=>switchWeapon(1));bind('bUse',interact);bind('bCrouch',()=>{INP.crouch=!INP.crouch;$('bCrouch').classList.toggle('act',INP.crouch)});bind('bRun',()=>{INP.runLock=!INP.runLock;if(INP.runLock){INP.crouch=false;$('bCrouch').classList.remove('act')}$('bRun').classList.toggle('act',!!INP.runLock);toast(INP.runLock?'Быстрый бег включён':'Быстрый бег выключен','#9ef07a',1)});
   bind('bGren',throwGrenade);bind('bMed',useMed);bind('bCam',()=>{SET.tp=!SET.tp;saveSet()});bind('bMus',()=>{SET.music=!SET.music;saveSet();musBtn();toast(SET.music?'Музыка включена'+(usingMyMusic()?' — ваши треки':''):'Музыка выключена','#c8b5ff',1.2)});
+  $('mis').addEventListener('click',e=>{if(!e.target.closest('.misEye')||GAME.state==='edit')return;SET.misHide=!SET.misHide;saveSet();hudMissions()});
   $('tEdit').addEventListener('click',()=>{if(GAME.state==='play')editLayout()});
   for(const [id,scr] of [['tPause','pause'],['tMap','map'],['tShop','shop'],['tInv','inv'],['tMis','missions']])$(id).addEventListener('click',()=>{audioInit();if(scr==='pause')pauseGame();else showScreen(scr)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&GAME.state==='play'){pauseGame();saveGame()}});
@@ -149,11 +150,12 @@ function applyLayout(){const L=Object.assign(layPreset('std'),SET.layout||{}),W=
   for(const id of PANELS){const el=$(id),a=L[id]||PANEL_DEF[id];if(!el)continue;const s=(a[4]||1)*k;el.style.left=el.style.right=el.style.top=el.style.bottom='';
     if(a[0]==='l')el.style.left=a[1]+'px';else if(a[0]==='r')el.style.right=a[1]+'px';else el.style.left=`calc(50% + ${a[1]}px)`;if(a[2]==='t')el.style.top=a[3]+'px';else el.style.bottom=a[3]+'px';
     el.style.transformOrigin=(a[0]==='l'?'left':a[0]==='r'?'right':'center')+' '+(a[2]==='t'?'top':'bottom');el.style.transform=(a[0]==='c'?'translateX(-50%) ':'')+`scale(${s})`}
+  const HID=SET.hidden||{};for(const id of CTRL.concat(PANELS)){const el=$(id);if(el)el.classList.toggle('hid',!!HID[id])}
   document.body.classList.toggle('joyfix',!!SET.joyFix);const fl=L.bFire;document.body.classList.toggle('lefty',fl&&(fl[0]==='l'||(fl[0]==='c'&&fl[1]<0)))}
 let EDIT=null;
 function editLayout(){INP.fire=false;INP.jump=false;joyEnd();if(document.pointerLockElement)document.exitPointerLock();EDIT={prev:GAME.state==='shopPause'?'pause':GAME.state,sel:null,drag:null};GAME.state='edit';hideScreens();document.body.classList.add('editing');if(!document.body.classList.contains('touch')){document.body.classList.add('touch');EDIT.addedTouch=true}
   $('hud').classList.add('on');$('editBar').classList.add('top');updEditBar();applyLayout()}
-function updEditBar(){$('eSel').textContent=EDIT&&EDIT.sel?CTRL_N[EDIT.sel]:'выберите кнопку';$('eJoy').textContent='Джойстик: '+(SET.joyFix?'закреплённый':'плавающий');document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));if(EDIT&&EDIT.sel)$(EDIT.sel).classList.add('sel')}
+function updEditBar(){$('eSel').textContent=EDIT&&EDIT.sel?CTRL_N[EDIT.sel]:'выберите элемент';const hd=EDIT&&EDIT.sel&&(SET.hidden||{})[EDIT.sel];$('eHide').innerHTML=(hd?'👁 Показать':'🚫 Скрыть');$('eHide').disabled=!(EDIT&&EDIT.sel);$('eJoy').textContent='Джойстик: '+(SET.joyFix?'закреплённый':'плавающий');document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));if(EDIT&&EDIT.sel)$(EDIT.sel).classList.add('sel')}
 function setupEditor(){const hud=$('hud');
   hud.addEventListener('pointerdown',e=>{if(GAME.state!=='edit')return;const b=e.target.closest('.cb,.edp');if(!b||!(CTRL.includes(b.id)||PANELS.includes(b.id)))return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();
     EDIT.sel=b.id;const pan=PANELS.includes(b.id);if(pan){const L=Object.assign(layPreset('std'),SET.layout||{});const sc=(L[b.id][4]||1)*uiK();Object.assign(b.style,{left:r.left+'px',top:r.top+'px',right:'auto',bottom:'auto',transformOrigin:'left top',transform:`scale(${sc})`})}
@@ -163,7 +165,8 @@ function setupEditor(){const hud=$('hud');
   hud.addEventListener('pointerup',end,true);hud.addEventListener('pointercancel',end,true);
   const resize=f=>{if(!EDIT||!EDIT.sel)return;if(PANELS.includes(EDIT.sel)){const L=Object.assign(layPreset('std'),SET.layout||{});const a=L[EDIT.sel].slice();a[4]=Math.max(.5,Math.min(2.2,(a[4]||1)*f));SET.layout=L;SET.layout[EDIT.sel]=a;saveSet();applyLayout();return}const el=$(EDIT.sel),r=el.getBoundingClientRect();const s=Math.max(36,Math.min(170,r.width*f));saveCtrl(EDIT.sel,r.left+r.width/2,r.top+r.height/2,s);applyLayout()};
   $('eSmall').onclick=()=>resize(1/1.12);$('eBig').onclick=()=>resize(1.12);
-  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{SET.layout=layPreset(b.dataset.pre);saveSet();applyLayout();toast('Раскладка: '+b.textContent,'#8dff8a',1.2)});
+  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{SET.layout=layPreset(b.dataset.pre);SET.hidden={};saveSet();applyLayout();toast('Раскладка: '+b.textContent,'#8dff8a',1.2)});
+  $('eHide').onclick=()=>{if(!EDIT||!EDIT.sel)return;SET.hidden=SET.hidden||{};SET.hidden[EDIT.sel]=!SET.hidden[EDIT.sel];if(!SET.hidden[EDIT.sel])delete SET.hidden[EDIT.sel];saveSet();applyLayout();updEditBar()};
   $('eMove').onclick=()=>{const b=$('editBar');const p=b.classList.contains('top')?'mid':b.classList.contains('bot')?'top':'bot';b.classList.remove('top','bot');if(p!=='mid')b.classList.add(p)};
   $('eJoy').onclick=()=>{SET.joyFix=!SET.joyFix;saveSet();applyLayout();updEditBar()};
   $('eDone').onclick=()=>{document.body.classList.remove('editing');if(EDIT.addedTouch)document.body.classList.remove('touch');const prev=EDIT.prev;EDIT=null;document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
@@ -188,7 +191,7 @@ function hudLevel(){$('hLvl').textContent=P.level;$('xpFill').style.width=(P.xp/
 function hudAmmo(){const w=curW(),o=P.owned[P.cur];$('hAmmo').innerHTML=w.mel?'∞':`<b>${o.ammo}</b> / ${SET.infAmmo?'∞':o.res}`}
 function hudWeapon(){const w=curW();$('hWep').textContent=w.n;$('hWep').style.color=RAR[w.r].c;hudAmmo()}
 function hudInv(){$('nGren').textContent=P.inv.grenade;$('nMed').textContent=P.inv.med}
-function hudMissions(){const m=P.mis.active.slice(0,3);$('mis').innerHTML=m.map(x=>`<div class="${x.done?'ok':''}">${x.done?'✔ ':''}${x.n}${x.need>1?` <span>${Math.floor(x.prog)}/${x.need}</span>`:''}</div>`).join('')}
+function hudMissions(){const m=P.mis.active.slice(0,3);$('mis').innerHTML=`<button class="misEye ${SET.misHide?'off':''}" title="Скрыть задания"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${SET.misHide?'<path d="M3 3l18 18"/>':''}</svg>${SET.misHide?'<span>Задания</span>':''}</button>`+(SET.misHide?'':m.map(x=>`<div class="${x.done?'ok':''}">${x.done?'✔ ':''}${x.n}${x.need>1?` <span>${Math.floor(x.prog)}/${x.need}</span>`:''}</div>`).join(''))}
 function hudAll(){hudBars();hudLevel();hudWeapon();hudInv();hudMissions();$('hCoins').textContent=P.coins.toLocaleString('ru-RU');document.body.classList.toggle('driving',!!P.veh)}
 let hintT=0,mmT=0;
 function hudTick(dt){$('hCoins').textContent=P.coins.toLocaleString('ru-RU');hintT-=dt;if(hintT<=0){hintT=.25;const h=interactHint();$('bUse').classList.toggle('hot',!!h);$('useLbl').textContent=h||'';
