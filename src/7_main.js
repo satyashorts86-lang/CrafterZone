@@ -230,13 +230,17 @@ function surfCol(x,z){const r=inCityRoad(x,z);if(r)return '#3a3a40';const h=heig
 const MM_SIZES=[1,1.4,1.8,2.3];
 function mmZoom(f){SET.mmR=Math.max(20,Math.min(220,Math.round((SET.mmR||60)*f)));saveSet();drawMinimap();toast('Мини-карта: радиус '+SET.mmR+' бл.','#8ad2ff',.8)}
 function mmApply(){const s=SET.mmS||1,c=$('mm');c.style.width=c.style.height=Math.round(84*s)+'px'}
-function mmSize(){const cur=SET.mmS||1;let i=MM_SIZES.findIndex(s=>s>cur+.05);if(i<0)i=0;SET.mmS=MM_SIZES[i];saveSet();mmApply();applyLayout();drawMinimap()}
+function mmSize(){const cur=SET.mmS||1;let i=MM_SIZES.findIndex(s=>s>cur+.05);if(cur>=MM_SIZES[MM_SIZES.length-1]-.05)i=0;if(i<0)i=0;SET.mmS=MM_SIZES[i];saveSet();mmApply();applyLayout();drawMinimap()}
 function setupMinimap(){const st=e=>{e.stopPropagation();e.preventDefault()};
   for(const [id,fn] of [['mmIn',()=>mmZoom(1/1.35)],['mmOut',()=>mmZoom(1.35)],['mmBig',mmSize]]){const b=$(id);b.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;st(e);fn()},true)}
-  const c=$('mm'),pts=new Map();let d0=0,r0=60;
-  c.addEventListener('pointerdown',e=>{if(GAME.state==='edit')return;st(e);pts.set(e.pointerId,[e.clientX,e.clientY]);try{c.setPointerCapture(e.pointerId)}catch(_){}if(pts.size===2){const [a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);r0=SET.mmR||60}},true);
-  c.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;st(e);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&d0>10){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);SET.mmR=Math.max(20,Math.min(220,Math.round(r0*d0/Math.max(10,d))));drawMinimap()}},true);
-  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2&&d0){d0=0;saveSet()}};c.addEventListener('pointerup',up,true);c.addEventListener('pointercancel',up,true);
+  // щипок двумя пальцами — размер самой мини-карты (второй палец может быть рядом с картой)
+  const c=$('mm'),pts=new Map();let d0=0,s0=1;
+  const near=e=>{const r=c.getBoundingClientRect();return e.clientX>r.left-220&&e.clientX<r.right+40&&e.clientY>r.top-40&&e.clientY<r.bottom+220};
+  window.addEventListener('pointerdown',e=>{if(GAME.state!=='play')return;const onMap=e.target===c;if(!onMap&&!(pts.size===1&&near(e)))return;st(e);pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){const [a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);s0=SET.mmS||1}},true);
+  window.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;st(e);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&d0>10){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    SET.mmS=Math.max(.7,Math.min(3.2,s0*d/d0));mmApply();if(!c._q){c._q=1;requestAnimationFrame(()=>{c._q=0;applyLayout();drawMinimap()})}}},true);
+  const up=e=>{if(!pts.has(e.pointerId))return;st(e);pts.delete(e.pointerId);if(pts.size<2&&d0){d0=0;saveSet();applyLayout()}};window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
   c.addEventListener('wheel',e=>{st(e);mmZoom(e.deltaY>0?1.2:1/1.2)},{passive:false})}
 function drawChestIco(g,x,y,r){g.fillStyle='#000';g.fillRect(x-r-1,y-r*.8-1,r*2+2,r*1.6+2);g.fillStyle='#a8692a';g.fillRect(x-r,y-r*.8,r*2,r*1.6);g.fillStyle='#6a3a12';g.fillRect(x-r,y-r*.15,r*2,r*.3);g.fillStyle='#ffd23a';g.fillRect(x-r*.22,y-r*.3,r*.44,r*.6)}
 function drawMinimap(){const c=$('mm'),g=c.getContext('2d'),S=c.width,RW=SET.mmR||60,A=Math.max(200,Math.ceil(RW*2.9+80)),N=A>320?112:64,ps=S/(2*RW),lim=A/2-RW*1.42;const px=P.pos.x,pz=P.pos.z;
